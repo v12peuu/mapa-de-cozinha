@@ -16,7 +16,17 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173,
-    proxy: { "/api": `http://127.0.0.1:${API_PORT}` },
+    proxy: {
+      "/api": {
+        target: `http://127.0.0.1:${API_PORT}`,
+        // Repassa o host original para a checagem de origem (CSRF) da API.
+        configure: (proxy) => {
+          proxy.on("proxyReq", (req, incoming) => {
+            if (incoming.headers.host) req.setHeader("x-forwarded-host", incoming.headers.host);
+          });
+        },
+      },
+    },
   },
   build: {
     outDir: "dist",

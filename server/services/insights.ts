@@ -16,6 +16,7 @@ const EXPIRY = `case
 export interface StockLine {
   lotId: string;
   lotCode: string;
+  lotQrToken: string;
   itemId: string;
   itemName: string;
   category: string;
@@ -56,7 +57,7 @@ export async function stockLines(
   }
   const { rows } = await q.query<Record<string, unknown>>(
     `with ${TODAY}
-     select l.id as lot_id, l.code as lot_code, i.id as item_id, i.name as item_name, i.category, i.base_unit,
+     select l.id as lot_id, l.code as lot_code, l.qr_token as lot_qr_token, i.id as item_id, i.name as item_name, i.category, i.base_unit,
             b.quantity, l.expires_at, l.opened_at, l.received_at, l.supplier,
             ${EXPIRY} as status, (l.expires_at - est.today) as days_left,
             loc.id as location_id, loc.name as location_name,
@@ -75,6 +76,7 @@ export async function stockLines(
   const lines = rows.map((r) => ({
     lotId: r.lot_id as string,
     lotCode: r.lot_code as string,
+    lotQrToken: r.lot_qr_token as string,
     itemId: r.item_id as string,
     itemName: r.item_name as string,
     category: r.category as string,

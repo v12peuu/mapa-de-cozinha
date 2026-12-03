@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* Grafite */
+  --color-ink: #141619;
+  --color-ink-2: #1c1f23;
+  --color-ink-3: #262a30;
+  --color-ink-4: #363b43;
+  --color-ink-5: #4a505a;
+  --color-smoke: #a6adb8;
+
+  /* Claros quentes */
+  --color-paper: #f5f1e9;
+  --color-paper-2: #ece6da;
+  --color-card: #fffcf6;
+  --color-line: #e3dccf;
+  --color-line-strong: #cec4b2;
+  --color-muted: #6b655b;
+  --color-faint: #958e80;
+
+  /* Acento: frescor + tecnologia */
+  --color-lime: #c6f432;
+  --color-lime-2: #b3e21c;
+  --color-lime-deep: #456800;
+  --color-lime-soft: #ecfac0;
+
+  /* Estados (sempre acompanhados de ícone e texto) */
+  --color-expired: #e5484d;
+  --color-expired-soft: #fde7e7;
+  --color-expired-ink: #a3191f;
+  --color-soon: #f5a524;
+  --color-soon-soft: #fff0d3;
+  --color-soon-ink: #864f00;
+  --color-low: #3b82f6;
+  --color-low-soft: #e2ecff;
+  --color-low-ink: #1c4db5;
+  --color-diverge: #8b5cf6;
+  --color-diverge-soft: #eee6ff;
+  --color-diverge-ink: #5a2dc0;
+  --color-ok: #1fa971;
+  --color-ok-soft: #dcf4e8;
+  --color-ok-ink: #0d6a44;
+
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  --shadow-card: 0 1px 0 rgba(20, 22, 25, 0.04), 0 1px 2px rgba(20, 22, 25, 0.06);
+  --shadow-float: 0 12px 32px -12px rgba(20, 22, 25, 0.35), 0 2px 6px rgba(20, 22, 25, 0.08);
+  --shadow-lime: 0 8px 24px -8px rgba(166, 214, 20, 0.65);
+
+  --animate-pop: pop 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-rise: rise 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-fade: fade 200ms ease-out both;
+  --animate-sheet: sheet 320ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+  --animate-scanline: scanline 2.2s ease-in-out infinite;
+  --animate-check: check 520ms cubic-bezier(0.65, 0, 0.35, 1) 120ms both;
+
+  @keyframes pop {
+    from {
+      transform: scale(0.85);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.8);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+  @keyframes scanline {
+    0%,
+    100% {
+      top: 8%;
+    }
+    50% {
+      top: 88%;
+    }
+  }
+  @keyframes check {
+    from {
+      stroke-dashoffset: 48;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--color-lime-2);
+    outline-offset: 2px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* evita zoom automático no iOS */
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .blueprint {
+    background-image:
+      linear-gradient(rgba(198, 244, 50, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(198, 244, 50, 0.06) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .paper-grid {
+    background-image: radial-gradient(rgba(20, 22, 25, 0.07) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  @page {
+    margin: 10mm;
+  }
+}

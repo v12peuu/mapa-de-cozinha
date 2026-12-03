@@ -55,10 +55,13 @@ function assertPlacement(rect: Rect, bounds: { cols: number; rows: number }, oth
 }
 
 function findFreeSpot(w: number, d: number, bounds: { cols: number; rows: number }, others: Rect[]) {
-  for (let z = 0; z + d <= bounds.rows; z++) {
-    for (let x = 0; x + w <= bounds.cols; x++) {
-      const r = { x, z, w, d };
-      if (!others.some((o) => overlaps(o, r))) return { x, z };
+  // Primeiro tenta deixar um corredor de uma célula entre equipamentos; se não couber, encosta.
+  for (const gap of [1, 0]) {
+    for (let z = 0; z + d <= bounds.rows; z++) {
+      for (let x = 0; x + w <= bounds.cols; x++) {
+        const padded = { x: x - gap, z: z - gap, w: w + gap * 2, d: d + gap * 2 };
+        if (!others.some((o) => overlaps(o, padded))) return { x, z };
+      }
     }
   }
   return null;
