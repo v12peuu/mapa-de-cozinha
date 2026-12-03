@@ -1,0 +1,9 @@
+{
+  "name": "Mapa de Cozinha",
+  "short_name": "Mapa",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141619",
+  "theme_color": "#141619",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
