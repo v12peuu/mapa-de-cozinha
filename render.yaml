@@ -4,6 +4,9 @@ databases:
   - name: estocai-db
     databaseName: estocai
     region: virginia
+    # O padrão do Render é 15 GB (US$ 0,30/GB). O Estocaí guarda só texto: 1 GB sobra por muito tempo.
+    # O disco pode crescer depois pelo painel, mas nunca diminuir.
+    diskSizeGB: 1
 
 services:
   - type: web

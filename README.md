@@ -73,7 +73,7 @@ O arquivo `render.yaml` descreve tudo: o app Node e um banco Postgres, já ligad
 3. Confira o resumo (app `estocai` + banco `estocai-db`) e clique em **Deploy Blueprint**. Os campos de e-mail (`RESEND_API_KEY`, `MAIL_FROM`) podem ficar em branco.
 4. Em alguns minutos o app fica em `https://estocai.onrender.com` (ou parecido). Crie a sua conta pela tela de cadastro.
 
-Cada merge no `main` publica uma nova versão sozinho. Custo previsto: app (US$ 7/mês) + banco (US$ 6/mês).
+Cada merge no `main` publica uma nova versão sozinho. Custo previsto: app (US$ 7/mês) + banco (US$ 6/mês) + 1 GB de disco do banco (US$ 0,30/mês).
 
 ## Indo para produção
 
