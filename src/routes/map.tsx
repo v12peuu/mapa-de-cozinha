@@ -166,14 +166,24 @@ export function EquipmentPanel({ id }: { id: string }) {
         {!!stats?.low && <StatusPill kind="low">{stats.low} abaixo do mín.</StatusPill>}
         {!!stats?.divergences && <StatusPill kind="diverge">{plural(stats.divergences, "divergência", "divergências")}</StatusPill>}
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Button variant="dark" icon={<ArrowUpFromLine className="size-4" />} onClick={() => movement.open({ type: "withdrawal", locationId: id })}>
-          Retirar
-        </Button>
-        <Button icon={<ArrowDownToLine className="size-4" />} onClick={() => movement.open({ type: "entry", locationId: id })}>
-          Entrada
-        </Button>
-      </div>
+      {stock.length ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Button variant="dark" icon={<ArrowUpFromLine className="size-4" />} onClick={() => movement.open({ type: "withdrawal", locationId: id })}>
+            Retirar
+          </Button>
+          <Button icon={<ArrowDownToLine className="size-4" />} onClick={() => movement.open({ type: "entry", locationId: id })}>
+            Entrada
+          </Button>
+        </div>
+      ) : (
+        // Local vazio: não há o que retirar, então a ação principal é dar entrada.
+        <div className="mt-4 space-y-2">
+          <Button block icon={<ArrowDownToLine className="size-4" />} onClick={() => movement.open({ type: "entry", locationId: id })}>
+            Dar entrada aqui
+          </Button>
+          <p className="text-center text-[13px] text-muted">Nada guardado aqui ainda, então não há o que retirar.</p>
+        </div>
+      )}
       {expiring.length > 0 && (
         <div className="mt-5">
           <div className="mb-1 text-sm font-semibold">Vence primeiro aqui</div>

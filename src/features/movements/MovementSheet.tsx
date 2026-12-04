@@ -11,6 +11,7 @@ import {
   Search,
   SlidersHorizontal,
   Trash2,
+  Loader2,
 } from "lucide-react";
 import {
   ADJUSTMENT_REASONS,
@@ -264,6 +265,7 @@ function MovementFlow({ preset, onClose }: { preset: MovementPreset; onClose: ()
           items={items.data ?? []}
           stock={stock.data ?? []}
           locations={tree.all}
+          loading={items.isLoading || stock.isLoading || (!!locationId && tree.loading)}
           onPick={(id, lot) => {
             setItemId(id);
             if (lot) {
@@ -338,6 +340,7 @@ function ItemPicker({
   items,
   stock,
   locations,
+  loading,
   onPick,
 }: {
   type: MovementType;
@@ -345,6 +348,7 @@ function ItemPicker({
   items: Item[];
   stock: StockLine[];
   locations: Location[];
+  loading?: boolean;
   onPick: (itemId: string, lot?: StockLine) => void;
 }) {
   const { eid, can } = useEst();
@@ -416,7 +420,12 @@ function ItemPicker({
             </button>
           );
         })}
-        {!list.length && (
+        {!list.length && loading && (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong p-6 text-[15px] text-muted">
+            <Loader2 className="size-4 animate-spin" /> Carregando itens…
+          </div>
+        )}
+        {!list.length && !loading && (
           <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-[15px] text-muted">
             {isOut
               ? locationId

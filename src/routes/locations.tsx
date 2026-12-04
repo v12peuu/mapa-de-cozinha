@@ -179,6 +179,7 @@ export function LocationPage() {
   const { location, children, movements, stats, allowedItems } = detail.data;
   const isCompartment = !!location.parentId;
   const missing = allowedItems.filter((a) => !byItem.some((b) => b.itemId === a.id));
+  const empty = detail.data.stock.length === 0;
 
   const addCompartment = async () => {
     setCompBusy(true);
@@ -233,7 +234,13 @@ export function LocationPage() {
           <Button variant="outline" icon={<QrCode className="size-4" />} onClick={() => setQrOpen(true)}>
             QR Code
           </Button>
-          <Button variant="dark" icon={<ArrowUpFromLine className="size-4" />} onClick={() => movement.open({ type: "withdrawal", locationId: locId })}>
+          <Button
+            variant="dark"
+            disabled={empty}
+            title={empty ? "Nada guardado aqui ainda" : undefined}
+            icon={<ArrowUpFromLine className="size-4" />}
+            onClick={() => movement.open({ type: "withdrawal", locationId: locId })}
+          >
             Retirar
           </Button>
           <Button icon={<ArrowDownToLine className="size-4" />} onClick={() => movement.open({ type: "entry", locationId: locId })}>
@@ -386,11 +393,19 @@ export function LocationPage() {
       {/* barra de ação no celular, ao alcance do polegar */}
       <div className="fixed inset-x-0 bottom-[68px] z-30 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur lg:hidden safe-bottom">
         <div className="mx-auto grid max-w-md grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
-          <Button size="lg" variant="dark" icon={<ArrowUpFromLine className="size-5" />} onClick={() => movement.open({ type: "withdrawal", locationId: locId })}>
-            Retirar
-          </Button>
-          <Button size="lg" icon={<ArrowDownToLine className="size-5" />} onClick={() => movement.open({ type: "entry", locationId: locId })}>
-            Entrada
+          {/* Local vazio: Entrada ocupa o lugar principal e Retirar some, porque não há o que retirar. */}
+          {!empty && (
+            <Button size="lg" variant="dark" icon={<ArrowUpFromLine className="size-5" />} onClick={() => movement.open({ type: "withdrawal", locationId: locId })}>
+              Retirar
+            </Button>
+          )}
+          <Button
+            size="lg"
+            className={empty ? "col-span-2" : undefined}
+            icon={<ArrowDownToLine className="size-5" />}
+            onClick={() => movement.open({ type: "entry", locationId: locId })}
+          >
+            {empty ? "Dar entrada aqui" : "Entrada"}
           </Button>
           <Button size="lg" variant="outline" aria-label="Mais ações" onClick={() => movement.open({ locationId: locId })}>
             <MoreHorizontal className="size-5" />

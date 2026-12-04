@@ -179,7 +179,12 @@ export function KitchenMap({
         </div>
       )}
       {editable && view !== "list" && (
-        <div className="pointer-events-none absolute right-3 bottom-3 z-10 rounded-full bg-ink/85 px-3 py-1.5 text-[12px] font-semibold text-lime">
+        <div
+          className={cn(
+            "pointer-events-none absolute bottom-3 z-10 rounded-full bg-ink/85 px-3 py-1.5 text-[12px] font-semibold text-lime",
+            view === "3d" && webgl ? "right-3" : "left-3",
+          )}
+        >
           Arraste para mover · encaixa na grade
         </div>
       )}
