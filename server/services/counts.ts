@@ -8,6 +8,7 @@ import {
   fromMilli,
   fmtQty,
   insertMovement,
+  lockStock,
   storeResponse,
   toMilli,
   type MovementContext,
@@ -127,6 +128,7 @@ export async function submitCount(db: Db, ctx: MovementContext, input: CountInpu
       [est, input.areaId ?? null, input.locationId ?? null, ctx.userId, input.notes],
     );
     const sessionId = session.rows[0]!.id;
+    await lockStock(q, est, { lotIds: input.lines.map((l) => l.lotId) });
     const result: CountResult = { sessionId, counted: 0, matches: 0, applied: 0, pending: 0, divergences: [] };
 
     for (const line of input.lines) {
@@ -251,6 +253,9 @@ export async function resolveDivergence(
   if (!can(ctx.role, "count.apply")) throw forbidden("Só gerentes e administradores resolvem divergências.");
   const est = ctx.establishmentId;
   return db.tx(async (q) => {
+    // Mesma fila por ingrediente das movimentações, antes de travar a linha da divergência.
+    const pre = await q.query<{ lot_id: string }>("select lot_id from count_entries where establishment_id = $1 and id = $2", [est, entryId]);
+    if (pre.rows[0]) await lockStock(q, est, { lotIds: [pre.rows[0].lot_id] });
     const { rows } = await q.query<{
       id: string;
       status: string;

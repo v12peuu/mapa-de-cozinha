@@ -18,7 +18,7 @@ if (applied.length) console.log(`Migrations aplicadas: ${applied.join(", ")}`);
 
 if (process.env.NODE_ENV !== "production" && process.env.SEED_DEMO !== "0") {
   const seeded = await seedDemo(db);
-  if (seeded) console.log("Dados de demonstração criados: demo@mapadecozinha.app / cozinha123");
+  if (seeded) console.log("Dados de demonstração criados: demo@estocai.app / cozinha123");
 }
 
 const app = createApp(db);
@@ -32,7 +32,7 @@ if (existsSync(dist)) {
 }
 
 serve({ fetch: app.fetch, port, hostname: "0.0.0.0" }, (info) => {
-  console.log(`API do Mapa de Cozinha em http://localhost:${info.port} (banco: ${db.kind})`);
+  console.log(`API do Estocaí em http://localhost:${info.port} (banco: ${db.kind})`);
 });
 
 function loadEnv() {

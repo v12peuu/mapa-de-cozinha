@@ -31,7 +31,7 @@ export function Logo({ className, dark = true }: { className?: string; dark?: bo
       <LogoMark className="size-9" />
       <div className="leading-none">
         <div className={cn("font-display text-[19px] font-bold tracking-[-0.03em]", dark ? "text-paper" : "text-ink")}>
-          Mapa de Cozinha
+          Estocaí
         </div>
         <div className={cn("mt-1 whitespace-nowrap font-mono text-[9px] tracking-[0.12em] uppercase", dark ? "text-lime" : "text-lime-deep")}>
           estoque · lotes · validade

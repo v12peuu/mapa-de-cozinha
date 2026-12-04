@@ -1,4 +1,4 @@
-# Mapa de Cozinha
+# Estocaí
 
 SaaS para cozinhas profissionais saberem **onde está cada ingrediente, quanto resta, o que vence primeiro e quem movimentou**. Cada geladeira, freezer, prateleira ou local personalizado aparece num mapa 3D isométrico da cozinha e está ligado a um local real de estoque, com QR Code próprio.
 
@@ -18,9 +18,9 @@ Contas de demonstração (senha `cozinha123`):
 
 | E-mail | Papel |
 | --- | --- |
-| `demo@mapadecozinha.app` | Administrador (Marina) |
-| `gerente@mapadecozinha.app` | Gerente (Carla) |
-| `equipe@mapadecozinha.app` | Funcionário (João) |
+| `demo@estocai.app` | Administrador (Marina) |
+| `gerente@estocai.app` | Gerente (Carla) |
+| `equipe@estocai.app` | Funcionário (João) |
 
 Para começar do zero, apague `./.data` ou rode com `SEED_DEMO=0`.
 
@@ -63,6 +63,17 @@ tests/       Testes de fluxo, permissões, isolamento e concorrência
 - **Sessões próprias.** Cookie `httpOnly` + `SameSite=Lax`, token guardado só como hash, senha com scrypt, limite de tentativas por IP e por e-mail, proteção CSRF (escritas só em JSON e com Origin do mesmo host) e cabeçalhos de segurança (CSP em produção, anti-iframe, HSTS). Trocar a senha encerra as outras sessões.
 - **Validade de verdade.** Retirada nunca usa lote vencido (a escolha automática pula e a manual é bloqueada); o vencido sai como perda com motivo “Vencido”.
 - **Mapa 3D com alternativas.** Câmera ortográfica isométrica com rotação e zoom; se não houver WebGL ou a cena falhar, cai para a planta 2D. Há também a visão em lista.
+
+## Publicando no Render
+
+O arquivo `render.yaml` descreve tudo: o app Node e um banco Postgres, já ligados.
+
+1. Crie uma conta em https://render.com (pode entrar com o GitHub).
+2. No painel, **New > Blueprint**, autorize o acesso ao repositório e escolha-o.
+3. Confira o resumo (app `estocai` + banco `estocai-db`) e clique em **Deploy Blueprint**. Os campos de e-mail (`RESEND_API_KEY`, `MAIL_FROM`) podem ficar em branco.
+4. Em alguns minutos o app fica em `https://estocai.onrender.com` (ou parecido). Crie a sua conta pela tela de cadastro.
+
+Cada merge no `main` publica uma nova versão sozinho. Custo previsto: app (US$ 7/mês) + banco (US$ 6/mês).
 
 ## Indo para produção
 
