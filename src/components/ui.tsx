@@ -211,7 +211,7 @@ export function Chip({
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition active:scale-95",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition active:scale-95 disabled:pointer-events-none disabled:opacity-40",
         active
           ? tone === "lime"
             ? "border-lime bg-lime text-ink"

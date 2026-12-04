@@ -4,7 +4,7 @@ import { Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { EQUIPMENT } from "@shared/domain";
-import { ALERT_META, alertCount, worstAlert } from "@/lib/format";
+import { ALERT_META, alertCount, worstAlert, plural } from "@/lib/format";
 import type { Area } from "@/lib/types";
 import { EquipmentModel, MODEL_HEIGHT } from "./Models";
 import { areaZones, clampPlacement, footprint, isValidPlacement, worldCenter, type MapEquipment, type Placement } from "./layout";
@@ -45,6 +45,7 @@ const Scene3D = forwardRef<SceneHandle, SceneProps>(function Scene3D(props, ref)
     },
   }));
   const labelHost = useRef<HTMLDivElement>(null!);
+  useLabelDeclutter(labelHost);
   return (
     <div className="relative h-full w-full">
     <LabelHost.Provider value={labelHost}>
@@ -354,7 +355,7 @@ function Equipment({
         <Html portal={labelPortal} position={[0, height + 0.3, 0]} center zIndexRange={[30, 10]} style={{ pointerEvents: editable ? "none" : "auto" }}>
           <button
             onClick={() => onSelect(eq.id)}
-            aria-label={`${eq.name}: ${count} alerta(s)`}
+            aria-label={`${eq.name}: ${plural(count, "alerta", "alertas")}`}
             className={["flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold text-white shadow-lg ring-2 ring-ink", dimmed ? "opacity-40" : ""].join(" ")}
             style={{ background: ALERT_META[kind!].hex }}
           >
@@ -366,6 +367,7 @@ function Equipment({
         <Html portal={labelPortal} position={[0, height + 0.3, 0]} center zIndexRange={[30, 10]} style={{ pointerEvents: editable ? "none" : "auto" }}>
           <button
             onClick={() => onSelect(eq.id)}
+            data-label-prio={selected || hover ? 3 : count ? 2 : 1}
             className={[
               "flex items-center gap-1.5 rounded-full py-1 pr-1 pl-2.5 text-[12px] font-semibold whitespace-nowrap shadow-lg transition",
               selected ? "bg-lime text-ink" : "bg-ink/90 text-paper ring-1 ring-white/10",
@@ -381,7 +383,7 @@ function Equipment({
                 count ? "text-white" : selected ? "bg-ink/15 text-ink" : "bg-white/12 text-smoke",
               ].join(" ")}
               style={count ? { background: ALERT_META[kind!].hex } : undefined}
-              title={count ? `${count} alerta(s)` : `${eq.stats?.itemCount ?? 0} item(ns)`}
+              title={count ? plural(count, "alerta", "alertas") : plural(eq.stats?.itemCount ?? 0, "item", "itens")}
             >
               {count ? `!${count}` : (eq.stats?.itemCount ?? 0)}
             </span>
@@ -390,4 +392,39 @@ function Equipment({
       )}
     </group>
   );
+}
+
+
+/**
+ * Esconde rótulos com nome que ficariam por cima de outro (as bolinhas de alerta nunca somem). Fica o mais importante
+ * (selecionado ou sob o mouse, depois os com alerta) e, no empate, o mais perto da câmera.
+ * Girar ou aproximar o mapa revela os escondidos; passar o mouse mostra o nome.
+ */
+function useLabelDeclutter(host: RefObject<HTMLDivElement>) {
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      if (t - last < 120) return;
+      last = t;
+      const root = host.current;
+      if (!root) return;
+      const labels = [...root.querySelectorAll<HTMLElement>("[data-label-prio]")].map((el) => {
+        let wrap: HTMLElement = el;
+        while (wrap.parentElement && wrap.parentElement !== root) wrap = wrap.parentElement;
+        return { el, prio: Number(el.dataset.labelPrio) || 0, z: Number(wrap.style.zIndex) || 0, r: el.getBoundingClientRect() };
+      });
+      labels.sort((a, b) => b.prio - a.prio || b.z - a.z);
+      const kept: DOMRect[] = [];
+      for (const l of labels) {
+        const hit = kept.some((k) => l.r.left < k.right + 4 && l.r.right > k.left - 4 && l.r.top < k.bottom + 2 && l.r.bottom > k.top - 2);
+        const v = hit ? "hidden" : "";
+        if (l.el.style.visibility !== v) l.el.style.visibility = v;
+        if (!hit) kept.push(l.r);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [host]);
 }

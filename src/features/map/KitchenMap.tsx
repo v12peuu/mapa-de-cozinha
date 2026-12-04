@@ -2,7 +2,7 @@ import { Component, Suspense, lazy, useRef, useState, type ReactNode } from "rea
 import { Box, LayoutGrid, List, Loader2, RotateCcw, RotateCw, Scan, Tags } from "lucide-react";
 import { Segmented } from "@/components/ui";
 import { EquipmentBadge } from "@/components/brand";
-import { ALERT_META, alertCount, worstAlert } from "@/lib/format";
+import { ALERT_META, alertCount, worstAlert, plural } from "@/lib/format";
 import type { Area } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Plan2D } from "./Plan2D";
@@ -242,7 +242,7 @@ export function EquipmentList({
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{eq.name}</div>
                     <div className="text-[12px] text-smoke">
-                      {eq.stats?.itemCount ?? 0} itens · {eq.stats?.lotCount ?? 0} lotes
+                      {plural(eq.stats?.itemCount ?? 0, "item", "itens")} · {plural(eq.stats?.lotCount ?? 0, "lote", "lotes")}
                     </div>
                   </div>
                   {kind && (

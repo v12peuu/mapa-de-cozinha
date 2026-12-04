@@ -60,7 +60,8 @@ tests/       Testes de fluxo, permissões, isolamento e concorrência
 - **Auditoria imutável.** A tabela `movements` só aceita inserção (trigger bloqueia UPDATE e DELETE). Perda e ajuste exigem motivo no próprio banco.
 - **Clique duplo não duplica.** Cada envio leva um `clientRequestId`; repetir o mesmo pedido devolve a resposta original.
 - **QR Codes.** Equipamentos, compartimentos e lotes têm um token aleatório próprio. O QR do equipamento é fixo; o lote tem identidade separada. Abrir `/q/<token>` exige login e vínculo com o estabelecimento: nada é exposto publicamente.
-- **Sessões próprias.** Cookie `httpOnly` + `SameSite=Lax`, token guardado só como hash, senha com scrypt, limite de tentativas e proteção CSRF (escritas só em JSON e com Origin do mesmo host).
+- **Sessões próprias.** Cookie `httpOnly` + `SameSite=Lax`, token guardado só como hash, senha com scrypt, limite de tentativas por IP e por e-mail, proteção CSRF (escritas só em JSON e com Origin do mesmo host) e cabeçalhos de segurança (CSP em produção, anti-iframe, HSTS). Trocar a senha encerra as outras sessões.
+- **Validade de verdade.** Retirada nunca usa lote vencido (a escolha automática pula e a manual é bloqueada); o vencido sai como perda com motivo “Vencido”.
 - **Mapa 3D com alternativas.** Câmera ortográfica isométrica com rotação e zoom; se não houver WebGL ou a cena falhar, cai para a planta 2D. Há também a visão em lista.
 
 ## Indo para produção
@@ -68,5 +69,5 @@ tests/       Testes de fluxo, permissões, isolamento e concorrência
 1. **Banco:** Postgres 15+ gerenciado (Neon, Supabase, RDS…) em `DATABASE_URL`. As migrações rodam na inicialização.
 2. **E-mail:** `RESEND_API_KEY` e `MAIL_FROM` para recuperação de senha e convites. Sem isso, os links aparecem no log (e, em desenvolvimento, na tela).
 3. **HTTPS obrigatório:** o navegador do celular só libera a câmera para o leitor de QR em HTTPS. Defina `APP_URL` com o domínio final.
-4. **Hospedagem:** `npm run build && npm start` em qualquer host Node (Render, Fly, Railway). Atrás de proxy, repasse `X-Forwarded-Host`.
+4. **Hospedagem:** `npm run build && npm start` em qualquer host Node (Render, Fly, Railway). Atrás de proxy, repasse `X-Forwarded-Host` e defina `TRUST_PROXY=1` para o limite de tentativas enxergar o IP real.
 5. Ainda faltam para escala: limite de tentativas distribuído (Redis), backups e monitoramento (Sentry/logs), modo offline/PWA para cozinhas com internet instável, impressão de etiquetas em impressora térmica, e planos/pagamentos (fora do escopo desta fase).

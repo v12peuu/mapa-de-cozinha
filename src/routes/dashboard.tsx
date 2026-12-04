@@ -27,7 +27,7 @@ import { useMe } from "@/lib/queries";
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  return h >= 5 && h < 12 ? "Bom dia" : h >= 12 && h < 18 ? "Boa tarde" : "Boa noite";
 }
 
 export function DashboardPage() {

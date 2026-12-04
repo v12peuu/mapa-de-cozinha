@@ -36,7 +36,7 @@ import { LotRow, MovementRow } from "@/components/rows";
 import { useEst } from "@/lib/est-context";
 import { keys, useAreas, useLocation, useLocations } from "@/lib/queries";
 import { api, errorMessage } from "@/lib/api";
-import { alertCount, qty, worstAlert } from "@/lib/format";
+import { alertCount, qty, worstAlert, plural } from "@/lib/format";
 import { locationTypeLabel, type MovementType } from "@shared/domain";
 import { QrCode as QrImage } from "@/features/qr/QrCode";
 import { useMovementSheet, TYPE_UI } from "@/features/movements/MovementSheet";
@@ -126,9 +126,9 @@ export function LocationsPage() {
                         <ChevronRight className="size-5 text-faint transition group-hover:translate-x-0.5 group-hover:text-ink" />
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[12px] font-bold">{e.stats?.itemCount ?? 0} itens</span>
+                        <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[12px] font-bold">{plural(e.stats?.itemCount ?? 0, "item", "itens")}</span>
                         {kids.length > 0 && (
-                          <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[12px] font-bold">{kids.length} compartimentos</span>
+                          <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[12px] font-bold">{plural(kids.length, "compartimento", "compartimentos")}</span>
                         )}
                         {!!e.stats?.expired && <StatusPill kind="expired">{e.stats.expired}</StatusPill>}
                         {!!e.stats?.soon && <StatusPill kind="soon">{e.stats.soon}</StatusPill>}
@@ -244,15 +244,15 @@ export function LocationPage() {
 
       {stats && (
         <div className="mb-5 flex flex-wrap gap-1.5">
-          {!!stats.expired && <StatusPill kind="expired">{stats.expired} lote(s) vencido(s)</StatusPill>}
+          {!!stats.expired && <StatusPill kind="expired">{plural(stats.expired, "lote vencido", "lotes vencidos")}</StatusPill>}
           {!!stats.soon && <StatusPill kind="soon">{stats.soon} vencendo</StatusPill>}
           {!!stats.low && <StatusPill kind="low">{stats.low} abaixo do mínimo</StatusPill>}
-          {!!stats.divergences && <StatusPill kind="diverge">{stats.divergences} divergência(s)</StatusPill>}
+          {!!stats.divergences && <StatusPill kind="diverge">{plural(stats.divergences, "divergência", "divergências")}</StatusPill>}
           {!alertCount(stats) && <StatusPill kind="ok">Sem alertas</StatusPill>}
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid *:min-w-0 gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
           {!isCompartment && (children.length > 0 || can("map.manage")) && (
             <section>
@@ -385,7 +385,7 @@ export function LocationPage() {
 
       {/* barra de ação no celular, ao alcance do polegar */}
       <div className="fixed inset-x-0 bottom-[68px] z-30 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur lg:hidden safe-bottom">
-        <div className="mx-auto grid max-w-md grid-cols-[1fr_1fr_auto] gap-2">
+        <div className="mx-auto grid max-w-md grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
           <Button size="lg" variant="dark" icon={<ArrowUpFromLine className="size-5" />} onClick={() => movement.open({ type: "withdrawal", locationId: locId })}>
             Retirar
           </Button>

@@ -2,6 +2,7 @@ import { scrypt as scryptCb, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import type { MiddlewareHandler } from "hono";
+import { getConnInfo } from "@hono/node-server/conninfo";
 import type { AppEnv, Ctx, SessionUser } from "./http.js";
 import { HttpError, randomToken, sha256 } from "./http.js";
 import type { Queryable } from "./db/client.js";
@@ -22,6 +23,30 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const expected = Buffer.from(keyB64, "base64");
   const key = await scrypt(password, Buffer.from(saltB64, "base64"), expected.length, { ...SCRYPT, N: Number(n) });
   return key.length === expected.length && timingSafeEqual(key, expected);
+}
+
+// Hash fixo usado quando o e-mail não existe, para o login levar o mesmo tempo com ou sem conta.
+let dummyHash: Promise<string> | null = null;
+export async function verifyAgainstDummy(password: string) {
+  dummyHash ??= hashPassword("conta-inexistente-mapa-de-cozinha");
+  await verifyPassword(password, await dummyHash);
+  return false;
+}
+
+/**
+ * IP do cliente para limitar tentativas. Só confia em X-Forwarded-For quando TRUST_PROXY=1
+ * (atrás de um proxy conhecido); caso contrário, usa o endereço da conexão, que não dá para forjar.
+ */
+export function clientIp(c: Ctx): string {
+  if (process.env.TRUST_PROXY === "1") {
+    const fwd = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
+    if (fwd) return fwd;
+  }
+  try {
+    return getConnInfo(c).remote.address ?? "local";
+  } catch {
+    return "local";
+  }
 }
 
 export const SESSION_COOKIE = "mc_session";
@@ -95,8 +120,14 @@ export const requireTenant: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 // Limitador simples em memória (por instância) para login e recuperação de senha.
 const buckets = new Map<string, { count: number; reset: number }>();
+let lastSweep = 0;
 export function rateLimit(key: string, limit: number, windowMs: number) {
   const now = Date.now();
+  // Limpa janelas vencidas de tempos em tempos para o mapa não crescer sem limite.
+  if (now - lastSweep > 60_000) {
+    lastSweep = now;
+    for (const [k, b] of buckets) if (b.reset < now) buckets.delete(k);
+  }
   const bucket = buckets.get(key);
   if (!bucket || bucket.reset < now) {
     buckets.set(key, { count: 1, reset: now + windowMs });

@@ -105,7 +105,7 @@ export function OnboardingPage() {
           {step === 4 && <MapEditorPage embedded />}
           {step === 5 && <IngredientsStep register={register} />}
           {step === 6 && (
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid *:min-w-0 gap-5 lg:grid-cols-2">
               <Card className="p-4 sm:p-5">
                 <InviteForm />
               </Card>
@@ -362,7 +362,7 @@ function IngredientsStep({ register }: { register: Register }) {
     setPicked((l) => (isPicked(s.name) ? l.filter((p) => p.name.toLowerCase() !== s.name.toLowerCase()) : [...l, s]));
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+    <div className="grid *:min-w-0 gap-5 lg:grid-cols-[1.3fr_1fr]">
       <Card className="p-4 sm:p-5">
         <div className="mb-3 font-semibold">Toque para incluir</div>
         <div className="flex flex-wrap gap-2">

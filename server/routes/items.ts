@@ -2,14 +2,13 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../http.js";
 import { HttpError, body, conflict, notFound, zId, zName, zOptText } from "../http.js";
-import { requireTenant, requireUser } from "../auth.js";
 import type { Queryable } from "../db/client.js";
 import { requirePermission } from "./establishments.js";
 import { UNITS } from "../../shared/domain.js";
 import { itemSummaries, listMovements, stockLines } from "../services/insights.js";
 
 export const itemRoutes = new Hono<AppEnv>();
-itemRoutes.use("*", requireUser, requireTenant);
+// Sessão e vínculo são checados uma vez em app.ts (rotas montadas sob /api/e/:eid).
 
 const zUnit = z.enum(UNITS, { message: "Unidade inválida." });
 
@@ -179,7 +178,15 @@ itemRoutes.delete("/items/:id", async (c) => {
   if (Number(rows[0]?.total) > 0) {
     throw conflict("has_stock", "Este ingrediente ainda tem estoque. Dê baixa antes de arquivá-lo.");
   }
-  await c.var.db.query("update items set archived_at = now() where establishment_id = $1 and id = $2", [est, id]);
+  await c.var.db.tx(async (q) => {
+    await q.query("update items set archived_at = now() where establishment_id = $1 and id = $2", [est, id]);
+    await q.query(
+      `update count_entries set status = 'dismissed', resolved_by = $3, resolved_at = now(),
+              resolution_note = 'Ingrediente arquivado'
+        where establishment_id = $1 and item_id = $2 and status = 'pending'`,
+      [est, id, c.var.user.id],
+    );
+  });
   return c.json({ ok: true });
 });
 

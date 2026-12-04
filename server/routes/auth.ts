@@ -2,7 +2,17 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../http.js";
 import { HttpError, body, conflict, randomToken, sha256, zName } from "../http.js";
-import { createSession, destroySession, hashPassword, rateLimit, readSession, requireUser, verifyPassword } from "../auth.js";
+import {
+  clientIp,
+  createSession,
+  destroySession,
+  hashPassword,
+  rateLimit,
+  readSession,
+  requireUser,
+  verifyAgainstDummy,
+  verifyPassword,
+} from "../auth.js";
 import { appUrl, mailerConfigured, sendMail } from "../mailer.js";
 
 const zEmail = z.string().trim().toLowerCase().email("Informe um e-mail válido.").max(160);
@@ -45,7 +55,7 @@ authRoutes.get("/me", async (c) => {
 
 authRoutes.post("/signup", async (c) => {
   const input = await body(c, z.object({ name: zName(80), email: zEmail, password: zPassword }));
-  rateLimit(`signup:${c.req.header("x-forwarded-for") ?? "local"}`, 20, 15 * 60_000);
+  rateLimit(`signup:${clientIp(c)}`, 20, 15 * 60_000);
   const exists = await c.var.db.query("select 1 from users where lower(email) = $1", [input.email]);
   if (exists.rows.length) throw conflict("email_taken", "Já existe uma conta com este e-mail. Entre ou recupere a senha.");
   const hash = await hashPassword(input.password);
@@ -63,12 +73,13 @@ authRoutes.post("/signup", async (c) => {
 authRoutes.post("/login", async (c) => {
   const input = await body(c, z.object({ email: zEmail, password: z.string().min(1, "Informe a senha.") }));
   rateLimit(`login:${input.email}`, 10, 15 * 60_000);
+  rateLimit(`login-ip:${clientIp(c)}`, 60, 15 * 60_000);
   const { rows } = await c.var.db.query<{ id: string; name: string; email: string; password_hash: string }>(
     "select id, name, email, password_hash from users where lower(email) = $1",
     [input.email],
   );
   const user = rows[0];
-  const ok = user ? await verifyPassword(input.password, user.password_hash) : false;
+  const ok = user ? await verifyPassword(input.password, user.password_hash) : await verifyAgainstDummy(input.password);
   if (!user || !ok) throw new HttpError(401, "invalid_credentials", "E-mail ou senha incorretos.");
   await createSession(c, c.var.db, user.id);
   return c.json({ user: { id: user.id, name: user.name, email: user.email }, establishments: await me(c, user.id) });
@@ -82,6 +93,7 @@ authRoutes.post("/logout", async (c) => {
 authRoutes.post("/forgot", async (c) => {
   const input = await body(c, z.object({ email: zEmail }));
   rateLimit(`forgot:${input.email}`, 5, 15 * 60_000);
+  rateLimit(`forgot-ip:${clientIp(c)}`, 20, 15 * 60_000);
   const { rows } = await c.var.db.query<{ id: string; name: string }>("select id, name from users where lower(email) = $1", [
     input.email,
   ]);
@@ -105,7 +117,8 @@ authRoutes.post("/forgot", async (c) => {
 });
 
 authRoutes.post("/reset", async (c) => {
-  const input = await body(c, z.object({ token: z.string().min(10), password: zPassword }));
+  const input = await body(c, z.object({ token: z.string().min(10).max(200), password: zPassword }));
+  rateLimit(`reset-ip:${clientIp(c)}`, 20, 15 * 60_000);
   const hash = await hashPassword(input.password);
   const result = await c.var.db.tx(async (q) => {
     const { rows } = await q.query<{ id: string; user_id: string }>(
@@ -115,7 +128,8 @@ authRoutes.post("/reset", async (c) => {
     );
     const reset = rows[0];
     if (!reset) throw new HttpError(400, "invalid_token", "Este link expirou ou já foi usado. Peça um novo.");
-    await q.query("update password_resets set used_at = now() where id = $1", [reset.id]);
+    // Usa este link e invalida qualquer outro pedido de redefinição em aberto.
+    await q.query("update password_resets set used_at = now() where user_id = $1 and used_at is null", [reset.user_id]);
     await q.query("update users set password_hash = $2 where id = $1", [reset.user_id, hash]);
     await q.query("delete from sessions where user_id = $1", [reset.user_id]);
     await createSession(c, q, reset.user_id);
@@ -129,18 +143,25 @@ authRoutes.patch("/me", requireUser, async (c) => {
     c,
     z.object({ name: zName(80).optional(), currentPassword: z.string().optional(), newPassword: zPassword.optional() }),
   );
-  if (input.name) await c.var.db.query("update users set name = $2 where id = $1", [c.var.user.id, input.name]);
+  // Confere a senha antes de gravar qualquer coisa, para não salvar metade da alteração.
+  let newHash: string | null = null;
   if (input.newPassword) {
+    rateLimit(`password:${c.var.user.id}`, 10, 15 * 60_000);
     const { rows } = await c.var.db.query<{ password_hash: string }>("select password_hash from users where id = $1", [
       c.var.user.id,
     ]);
     if (!input.currentPassword || !(await verifyPassword(input.currentPassword, rows[0]!.password_hash))) {
       throw new HttpError(400, "invalid_credentials", "A senha atual não confere.");
     }
-    await c.var.db.query("update users set password_hash = $2 where id = $1", [
-      c.var.user.id,
-      await hashPassword(input.newPassword),
-    ]);
+    newHash = await hashPassword(input.newPassword);
   }
+  await c.var.db.tx(async (q) => {
+    if (input.name) await q.query("update users set name = $2 where id = $1", [c.var.user.id, input.name]);
+    if (newHash) {
+      await q.query("update users set password_hash = $2 where id = $1", [c.var.user.id, newHash]);
+      // Senha nova encerra as outras sessões (outros aparelhos); esta continua aberta.
+      await q.query("delete from sessions where user_id = $1 and id <> $2", [c.var.user.id, c.var.user.sessionId]);
+    }
+  });
   return c.json({ ok: true });
 });

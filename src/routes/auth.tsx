@@ -29,7 +29,8 @@ function IsoIllustration() {
   const floor = [];
   for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) floor.push(tile(x, y, (x + y) % 2 ? "#262a30" : "#2b3037"));
   return (
-    <svg viewBox="0 0 400 360" className="w-full max-w-md" aria-hidden>
+    <div className="relative w-full max-w-md">
+    <svg viewBox="0 0 400 360" className="w-full" aria-hidden>
       {floor}
       {tile(0, 0, "", 70, "#eef1f3")}
       {tile(1, 0, "", 70, "#eef1f3")}
@@ -44,21 +45,28 @@ function IsoIllustration() {
         <circle cx="200" cy="96" r="7" fill="#141619" />
         <path d="M200 113 L200 140" stroke="#c6f432" strokeWidth="3" />
       </g>
-      <g>
-        <rect x="58" y="22" width="74" height="26" rx="13" fill="#141619" stroke="#e5484d" />
-        <circle cx="72" cy="35" r="5" fill="#e5484d" />
-        <text x="82" y="39.5" fontSize="12" fill="#f5f1e9" fontFamily="Inter Variable" fontWeight="700">
-          Vence hoje
-        </text>
-      </g>
-      <g>
-        <rect x="262" y="52" width="92" height="26" rx="13" fill="#141619" stroke="#3b82f6" />
-        <circle cx="276" cy="65" r="5" fill="#3b82f6" />
-        <text x="286" y="69.5" fontSize="12" fill="#f5f1e9" fontFamily="Inter Variable" fontWeight="700">
-          Abaixo do mín.
-        </text>
-      </g>
     </svg>
+    {/* Etiquetas em HTML: a largura acompanha o texto, sem depender da fonte carregada. */}
+    <IllustrationTag className="top-[6%] left-[14%]" color="#e5484d">
+      Vence hoje
+    </IllustrationTag>
+    <IllustrationTag className="top-[14.5%] right-[8%]" color="#3b82f6">
+      Abaixo do mínimo
+    </IllustrationTag>
+    </div>
+  );
+}
+
+function IllustrationTag({ className, color, children }: { className: string; color: string; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden
+      className={`absolute flex items-center gap-1.5 rounded-full border bg-ink py-1 pr-3 pl-2 text-[12px] font-bold whitespace-nowrap text-paper ${className}`}
+      style={{ borderColor: color }}
+    >
+      <span className="size-2.5 rounded-full" style={{ background: color }} />
+      {children}
+    </span>
   );
 }
 
@@ -106,13 +114,18 @@ export function AuthLayout({ children, title, subtitle }: { children: ReactNode;
   );
 }
 
+/** Só aceita caminhos internos: bloqueia "//site.com" e "/\\site.com", que o navegador trataria como outro domínio. */
+export function isSafeNext(next: string | undefined): next is string {
+  return !!next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\");
+}
+
 function useAfterAuth() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { next?: string };
   return (me: Me) => {
     qc.setQueryData(keys.me, me);
-    if (search.next && search.next.startsWith("/")) {
+    if (isSafeNext(search.next)) {
       window.location.assign(search.next);
       return;
     }

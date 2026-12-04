@@ -2,14 +2,14 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../http.js";
 import { HttpError, body, notFound, query, zId } from "../http.js";
-import { requireTenant, requireUser } from "../auth.js";
+import { requireUser } from "../auth.js";
 import { MOVEMENT_TYPES } from "../../shared/domain.js";
 import { movementInput, registerMovement } from "../services/stock.js";
 import { countInput, countSheet, resolveInput, resolveDivergence, submitCount } from "../services/counts.js";
 import { alerts, listMovements, locationStats, stockLines } from "../services/insights.js";
 
 export const stockRoutes = new Hono<AppEnv>();
-stockRoutes.use("*", requireUser, requireTenant);
+// Sessão e vínculo são checados uma vez em app.ts (rotas montadas sob /api/e/:eid).
 
 const ctxOf = (c: { var: AppEnv["Variables"] }) => ({
   establishmentId: c.var.tenant.establishmentId,

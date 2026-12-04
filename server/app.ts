@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { secureHeaders } from "hono/secure-headers";
 import { ZodError } from "zod";
 import type { AppEnv } from "./http.js";
 import { HttpError } from "./http.js";
@@ -8,23 +10,71 @@ import { establishmentRoutes, invitationRoutes, tenantRoutes } from "./routes/es
 import { mapRoutes } from "./routes/map.js";
 import { itemRoutes } from "./routes/items.js";
 import { qrRoutes, stockRoutes } from "./routes/stock.js";
+import { requireTenant, requireUser } from "./auth.js";
+
+const isProd = () => process.env.NODE_ENV === "production";
 
 export function createApp(db: Db) {
   const app = new Hono<AppEnv>();
+
+  // Cabeçalhos de segurança em tudo (API e páginas). A CSP só vale em produção: o Vite injeta scripts inline em dev.
+  app.use(
+    "*",
+    secureHeaders({
+      xFrameOptions: "DENY",
+      referrerPolicy: "strict-origin-when-cross-origin",
+      strictTransportSecurity: isProd() ? "max-age=31536000; includeSubDomains" : false,
+      crossOriginEmbedderPolicy: false,
+      crossOriginResourcePolicy: "same-origin",
+      permissionsPolicy: { camera: ["self"], microphone: [], geolocation: [] },
+      contentSecurityPolicy: isProd()
+        ? {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", "data:", "blob:"],
+            fontSrc: ["'self'", "data:"], // o Vite embute fontes pequenas como data:
+            connectSrc: ["'self'"],
+            workerSrc: ["'self'", "blob:"],
+            mediaSrc: ["'self'", "blob:"],
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+          }
+        : undefined,
+    }),
+  );
+
+  app.use(
+    "/api/*",
+    bodyLimit({
+      maxSize: 512 * 1024,
+      onError: () => {
+        throw new HttpError(422, "too_large", "Dados grandes demais para um único envio.");
+      },
+    }),
+  );
 
   app.use("/api/*", async (c, next) => {
     c.set("db", db);
     c.header("Cache-Control", "no-store");
     // Proteção contra CSRF: escritas só com JSON e, se houver Origin, do mesmo host.
     if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
-      const type = c.req.header("content-type") ?? "";
-      if (!type.includes("application/json")) {
+      const type = (c.req.header("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+      if (type !== "application/json") {
         throw new HttpError(400, "bad_request", "Envie os dados em JSON.");
       }
       const origin = c.req.header("origin");
       if (origin) {
         const host = c.req.header("x-forwarded-host") ?? c.req.header("host");
-        if (host && new URL(origin).host !== host) throw new HttpError(403, "forbidden", "Origem não permitida.");
+        let originHost: string | null = null;
+        try {
+          originHost = new URL(origin).host;
+        } catch {
+          originHost = null;
+        }
+        if (!host || originHost !== host) throw new HttpError(403, "forbidden", "Origem não permitida.");
       }
     }
     await next();
@@ -35,10 +85,14 @@ export function createApp(db: Db) {
   app.route("/api/invitations", invitationRoutes);
   app.route("/api/qr", qrRoutes);
   app.route("/api/establishments", establishmentRoutes);
-  app.route("/api/e/:eid", tenantRoutes);
-  app.route("/api/e/:eid", mapRoutes);
-  app.route("/api/e/:eid", itemRoutes);
-  app.route("/api/e/:eid", stockRoutes);
+  // Uma única checagem de sessão e de vínculo para todas as rotas do estabelecimento.
+  const tenant = new Hono<AppEnv>();
+  tenant.use("*", requireUser, requireTenant);
+  tenant.route("/", tenantRoutes);
+  tenant.route("/", mapRoutes);
+  tenant.route("/", itemRoutes);
+  tenant.route("/", stockRoutes);
+  app.route("/api/e/:eid", tenant);
   app.all("/api/*", (c) => c.json({ error: { code: "not_found", message: "Rota não encontrada." } }, 404));
 
   app.onError((err, c) => {
