@@ -33,7 +33,7 @@ export function SettingsPage() {
         title="Ajustes"
         subtitle={`${est.name} · você é ${ROLE_LABEL[est.role].toLowerCase()}`}
       />
-      <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+      <div className="grid *:min-w-0 gap-5 xl:grid-cols-[1fr_1fr]">
         <div className="space-y-5">
           <Section icon={<Building2 className="size-5" />} title="Estabelecimento" hint="Nome, tipo e quando avisar sobre vencimentos.">
             <EstablishmentForm />

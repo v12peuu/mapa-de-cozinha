@@ -211,12 +211,38 @@ async function allocate(
   lotId: string | null | undefined,
   factor: number,
   unit: string,
+  opts: { blockExpired?: boolean; skipExpired?: boolean; today?: string } = {},
 ): Promise<Allocation[]> {
   const params: unknown[] = [est, location.id, item.id];
   let filter = "";
   if (lotId) {
     params.push(lotId);
     filter = "and b.lot_id = $4";
+  }
+  let expiredNote = "";
+  if (opts.today && (opts.blockExpired || (!lotId && opts.skipExpired))) {
+    // Lotes vencidos não entram na escolha automática nem em retiradas para uso.
+    const todayParam = `$${params.length + 1}`;
+    const expired = await q.query<{ code: string; quantity: number }>(
+      `select l.code, b.quantity from lot_balances b join lots l on l.id = b.lot_id
+        where b.establishment_id = $1 and b.location_id = $2 and l.item_id = $3 and b.quantity > 0
+          and l.expires_at < ${todayParam} ${filter}`,
+      [...params, opts.today],
+    );
+    if (lotId && opts.blockExpired && expired.rows.length) {
+      throw conflict(
+        "expired_lot",
+        `O lote ${expired.rows[0]!.code} está vencido e não pode ser usado. Registre como perda com o motivo “Vencido”.`,
+      );
+    }
+    if (!lotId) {
+      const expiredMilli = expired.rows.reduce((sum, r) => sum + toMilli(r.quantity), 0);
+      if (expiredMilli > 0) {
+        expiredNote = ` Há também ${fmtQty(fromMilli(expiredMilli), item.base_unit)} vencidos aqui, que não podem ser usados.`;
+      }
+      params.push(opts.today);
+      filter += ` and (l.expires_at is null or l.expires_at >= ${todayParam})`;
+    }
   }
   // Primeiro vence, primeiro sai. Lotes abertos antes dos fechados com a mesma validade.
   const { rows } = await q.query<{ lot_id: string; code: string; expires_at: string | null; quantity: number }>(
@@ -234,8 +260,8 @@ async function allocate(
     throw conflict(
       "insufficient_stock",
       available === 0
-        ? `Não há ${item.name} ${where}.`
-        : `Só há ${fmtQty(Math.round(availableInUnit * 1000) / 1000, unit)} de ${item.name} ${where}.`,
+        ? `Não há ${item.name} dentro da validade ${where}.${expiredNote}`.replace(" dentro da validade", expiredNote ? " dentro da validade" : "")
+        : `Só há ${fmtQty(Math.round(availableInUnit * 1000) / 1000, unit)} de ${item.name} ${where}.${expiredNote}`,
       { available: fromMilli(available), availableInUnit: Math.floor(availableInUnit * 1000) / 1000, unit },
     );
   }
@@ -334,10 +360,14 @@ export async function claimRequest<T>(q: Queryable, ctx: MovementContext, client
     [ctx.establishmentId, clientRequestId, ctx.userId],
   );
   if (ins.rows.length) return null;
-  const prev = await q.query<{ response: T | null }>(
-    "select response from movement_requests where establishment_id = $1 and client_request_id = $2",
+  const prev = await q.query<{ response: T | null; user_id: string }>(
+    "select response, user_id from movement_requests where establishment_id = $1 and client_request_id = $2",
     [ctx.establishmentId, clientRequestId],
   );
+  // O identificador é de quem fez o pedido: outra pessoa não recebe a resposta dele.
+  if (prev.rows[0] && prev.rows[0].user_id !== ctx.userId) {
+    throw conflict("duplicate_request", "Identificador de envio já usado. Tente de novo.");
+  }
   if (!prev.rows[0]?.response) throw conflict("duplicate_request", "Este registro já está sendo processado.");
   return { ...prev.rows[0].response, replayed: true } as T;
 }
@@ -380,7 +410,11 @@ async function apply(q: Queryable, ctx: MovementContext, input: MovementInput): 
       const factor = await unitFactor(q, item, input.unit);
       const qty = toMilli(input.quantity * factor);
       if (qty <= 0) throw new HttpError(422, "validation", "Quantidade pequena demais.");
-      const received = input.receivedAt ?? (await today(q, est));
+      const todayStr = await today(q, est);
+      const received = input.receivedAt ?? todayStr;
+      if (received > addDays(todayStr, 1)) {
+        throw new HttpError(422, "validation", "A data de entrada não pode estar no futuro.");
+      }
       let expires: string | null = input.expiresAt === undefined ? null : input.expiresAt;
       if (input.expiresAt === undefined && item.shelf_life_days != null) expires = addDays(received, item.shelf_life_days);
       if (expires && expires < received) {
@@ -440,7 +474,13 @@ async function apply(q: Queryable, ctx: MovementContext, input: MovementInput): 
       const location = await loadLocation(q, est, input.locationId);
       const factor = await unitFactor(q, item, input.unit);
       const qty = toMilli(input.quantity * factor);
-      const allocs = await allocate(q, est, item, location, qty, input.lotId, factor, input.unit);
+      if (qty <= 0) throw new HttpError(422, "validation", "Quantidade pequena demais.");
+      // Retirada é para uso: nunca pega lote vencido. Perda pode (é justamente como se descarta o vencido).
+      const allocs = await allocate(q, est, item, location, qty, input.lotId, factor, input.unit, {
+        today: await today(q, est),
+        blockExpired: input.type === "withdrawal",
+        skipExpired: input.type === "withdrawal",
+      });
       for (const a of allocs) {
         await setBalance(q, est, a.lotId, location.id, a.remaining);
         await insertMovement(q, ctx, groupId, {
@@ -486,7 +526,12 @@ async function apply(q: Queryable, ctx: MovementContext, input: MovementInput): 
       const to = await loadLocation(q, est, input.toLocationId, "Local de destino");
       const factor = await unitFactor(q, item, input.unit);
       const qty = toMilli(input.quantity * factor);
-      const allocs = await allocate(q, est, item, from, qty, input.lotId, factor, input.unit);
+      if (qty <= 0) throw new HttpError(422, "validation", "Quantidade pequena demais.");
+      // Na escolha automática, vencidos ficam de fora; escolhendo o lote, dá para levá-lo (ex.: para descarte).
+      const allocs = await allocate(q, est, item, from, qty, input.lotId, factor, input.unit, {
+        today: await today(q, est),
+        skipExpired: true,
+      });
       // Os dois lados acontecem na mesma transação: não existe transferência registrada só de um lado.
       for (const a of allocs) {
         await setBalance(q, est, a.lotId, from.id, a.remaining);
@@ -556,6 +601,7 @@ async function apply(q: Queryable, ctx: MovementContext, input: MovementInput): 
       const unit = input.unit ?? item.base_unit;
       const factor = await unitFactor(q, item, unit);
       const qty = input.quantity ? toMilli(input.quantity * factor) : have;
+      if (qty <= 0) throw new HttpError(422, "validation", "Quantidade pequena demais.");
       if (qty > have) {
         throw conflict(
           "insufficient_stock",
@@ -607,7 +653,7 @@ async function apply(q: Queryable, ctx: MovementContext, input: MovementInput): 
         await setBalance(q, est, openedLotId, location.id, qty);
       }
       const expiryNote =
-        newExpiry !== lot.expires_at ? `Validade após abertura: ${newExpiry ?? "sem validade"} (antes ${lot.expires_at ?? "sem validade"})` : null;
+        newExpiry !== lot.expires_at ? `Validade após abertura: ${brDate(newExpiry)} (antes ${brDate(lot.expires_at)})` : null;
       await insertMovement(q, ctx, groupId, {
         type: "open",
         itemId: item.id,
@@ -704,3 +750,8 @@ async function apply(q: Queryable, ctx: MovementContext, input: MovementInput): 
 }
 
 export { ADJUSTMENT_REASONS };
+
+/** 2026-12-06 → 06/12/2026, para textos gravados no histórico. */
+function brDate(d: string | null | undefined): string {
+  return d ? d.split("-").reverse().join("/") : "sem validade";
+}

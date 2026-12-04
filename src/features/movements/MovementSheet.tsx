@@ -586,7 +586,11 @@ function MovementForm({
   }, [locationId, needsLot]);
 
   const lot = lotsHere.find((l) => l.lotId === lotId);
-  const availableBase = lot ? lot.quantity : lotsHere.reduce((s, l) => s + l.quantity, 0);
+  // Retirada e transferência automáticas não usam lote vencido (o servidor aplica a mesma regra).
+  const skipsExpired = type === "withdrawal" || type === "transfer";
+  const expiredHere = skipsExpired ? lotsHere.filter((l) => l.status === "expired") : [];
+  const usableLots = skipsExpired ? lotsHere.filter((l) => l.status !== "expired") : lotsHere;
+  const availableBase = lot ? lot.quantity : usableLots.reduce((s, l) => s + l.quantity, 0);
   const available = Math.floor((availableBase / factor) * 1000) / 1000;
   const n = parseQty(qty);
 
@@ -615,6 +619,7 @@ function MovementForm({
   if (!locationId) blocker = type === "transfer" ? "Escolha a origem" : "Escolha o local";
   else if (type === "transfer" && !toLocationId) blocker = "Escolha o destino";
   else if (needsLot && !lot) blocker = "Escolha o lote";
+  else if (type === "withdrawal" && lot?.status === "expired") blocker = "Lote vencido: registre como perda";
   else if (type === "adjustment" && (qty === "" || n < 0)) blocker = "Informe o saldo correto";
   else if (type !== "adjustment" && !(type === "open" && openAll) && n <= 0) blocker = "Informe a quantidade";
   else if (isOut && type !== "adjustment" && !(type === "open" && openAll) && n > available + 1e-9)
@@ -746,7 +751,12 @@ function MovementForm({
           </div>
           <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 no-scrollbar">
             {!needsLot && (
-              <LotChip active={!lotId} onClick={() => setLotId(undefined)} title="Automático" subtitle={`${fmtQty(availableBase, item.baseUnit)} no local`} />
+              <LotChip
+                active={!lotId}
+                onClick={() => setLotId(undefined)}
+                title="Automático"
+                subtitle={`${fmtQty(usableLots.reduce((s, l) => s + l.quantity, 0), item.baseUnit)} ${skipsExpired ? "na validade" : "no local"}`}
+              />
             )}
             {lotsHere.map((l) => (
               <LotChip
@@ -760,6 +770,12 @@ function MovementForm({
               />
             ))}
           </div>
+          {expiredHere.length > 0 && !lotId && (
+            <p className="mt-2 rounded-xl bg-expired-soft px-3 py-2 text-[13px] font-medium text-expired-ink">
+              {fmtQty(expiredHere.reduce((s, l) => s + l.quantity, 0), item.baseUnit)} vencido aqui não entra
+              {type === "withdrawal" ? " na retirada. Registre como perda." : " na escolha automática."}
+            </p>
+          )}
         </div>
       )}
 
@@ -777,7 +793,9 @@ function MovementForm({
           {!openAll && renderQty()}
           <div className="rounded-2xl bg-soon-soft p-3.5 text-[14px] text-soon-ink">
             <b>Validade depois de aberto:</b> {openedExpiry ? dayLabel(openedExpiry, today) : "sem validade"}
-            {item.openedShelfLifeDays != null && <> ({item.openedShelfLifeDays} dias após abrir)</>}
+            {item.openedShelfLifeDays != null && (
+              <span className="opacity-80"> · regra: {item.openedShelfLifeDays} {item.openedShelfLifeDays === 1 ? "dia" : "dias"} depois de aberto</span>
+            )}
             {!openAll && <div className="mt-1">A parte aberta ganha uma nova etiqueta e um QR próprio.</div>}
           </div>
         </div>
@@ -810,7 +828,7 @@ function MovementForm({
           {expiresMode === "custom" && (
             <Input type="date" className="mt-2" value={expiresAt} min={receivedAt} onChange={(e) => setExpiresAt(e.target.value)} />
           )}
-          {expiry && <p className="mt-2 text-[13px] text-muted">Vence em {dayLabel(expiry, today)}.</p>}
+          {expiry && <p className="mt-2 text-[13px] text-muted">Validade: {dayLabel(expiry, today)}.</p>}
         </div>
       )}
 
@@ -939,7 +957,8 @@ function MovementForm({
 
 function dayLabel(date: string, today: string) {
   const diff = Math.round((new Date(`${date}T12:00:00Z`).getTime() - new Date(`${today}T12:00:00Z`).getTime()) / 86400000);
-  const rel = diff === 0 ? "hoje" : diff === 1 ? "amanhã" : diff < 0 ? `${-diff} dias atrás` : `${diff} dias`;
+  const rel =
+    diff === 0 ? "hoje" : diff === 1 ? "amanhã" : diff === -1 ? "ontem" : diff < 0 ? `há ${-diff} dias` : `em ${diff} dias`;
   return `${day(date)} (${rel})`;
 }
 

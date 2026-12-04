@@ -141,7 +141,7 @@ export async function submitCount(db: Db, ctx: MovementContext, input: CountInpu
         `select b.quantity, l.item_id, i.name as item_name, i.base_unit, l.code, loc.name as location_name
            from lots l
            join items i on i.id = l.item_id
-           join locations loc on loc.id = $3 and loc.establishment_id = $1
+           join locations loc on loc.id = $3 and loc.establishment_id = $1 and loc.archived_at is null
            left join lot_balances b on b.lot_id = l.id and b.location_id = loc.id
           where l.establishment_id = $1 and l.id = $2
           for update of l`,
@@ -158,6 +158,13 @@ export async function submitCount(db: Db, ctx: MovementContext, input: CountInpu
       const expected = toMilli(r.quantity ?? 0);
       const counted = toMilli(line.counted);
       result.counted += 1;
+      // Uma contagem nova substitui divergências antigas do mesmo lote e local: aplicar as duas dobraria a diferença.
+      await q.query(
+        `update count_entries set status = 'dismissed', resolved_by = $4, resolved_at = now(),
+                resolution_note = 'Substituída por uma contagem mais recente'
+          where establishment_id = $1 and lot_id = $2 and location_id = $3 and status = 'pending'`,
+        [est, line.lotId, line.locationId, ctx.userId],
+      );
       if (expected === counted) {
         result.matches += 1;
         await insertEntry(q, est, sessionId, r.item_id, line, expected, counted, "match", null, ctx.userId);

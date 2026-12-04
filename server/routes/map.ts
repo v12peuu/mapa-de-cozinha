@@ -2,14 +2,13 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../http.js";
 import { HttpError, body, conflict, notFound, randomToken, zId, zName } from "../http.js";
-import { requireTenant, requireUser } from "../auth.js";
 import type { Queryable } from "../db/client.js";
 import { requirePermission } from "./establishments.js";
 import { COMPARTMENT_PREFIX, EQUIPMENT, EQUIPMENT_TYPES, type EquipmentType } from "../../shared/domain.js";
 import { listMovements, locationStats, stockLines } from "../services/insights.js";
 
 export const mapRoutes = new Hono<AppEnv>();
-mapRoutes.use("*", requireUser, requireTenant);
+// Sessão e vínculo são checados uma vez em app.ts (rotas montadas sob /api/e/:eid).
 
 interface Rect {
   id?: string;
@@ -331,10 +330,18 @@ mapRoutes.delete("/locations/:id", async (c) => {
       [est, id],
     );
     if (!res.rows.length) throw notFound("Local não encontrado.");
+    const archivedIds = res.rows.map((r) => (r as { id: string }).id);
     await q.query("delete from item_locations where establishment_id = $1 and location_id = any($2::uuid[])", [
       est,
-      res.rows.map((r) => (r as { id: string }).id),
+      archivedIds,
     ]);
+    // Divergências pendentes de um local removido não têm mais o que corrigir.
+    await q.query(
+      `update count_entries set status = 'dismissed', resolved_by = $3, resolved_at = now(),
+              resolution_note = 'Local removido do mapa'
+        where establishment_id = $1 and location_id = any($2::uuid[]) and status = 'pending'`,
+      [est, archivedIds, c.var.user.id],
+    );
   });
   return c.json({ ok: true });
 });

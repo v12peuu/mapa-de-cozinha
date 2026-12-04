@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv, Ctx } from "../http.js";
 import { HttpError, body, conflict, forbidden, notFound, randomToken, sha256, zId, zName } from "../http.js";
-import { requireTenant, requireUser } from "../auth.js";
+import { requireUser } from "../auth.js";
 import { appUrl, mailerConfigured, sendMail } from "../mailer.js";
 import { AREA_COLORS, ESTABLISHMENT_KINDS, ROLES, ROLE_LABEL, can, type Permission } from "../../shared/domain.js";
 
@@ -85,12 +85,17 @@ invitationRoutes.post("/:token/accept", requireUser, async (c) => {
     throw forbidden(`Este convite foi enviado para ${inv.email}. Entre com esse e-mail para aceitá-lo.`);
   }
   await c.var.db.tx(async (q) => {
+    // Marca o convite primeiro: dois aceites simultâneos não usam o mesmo link.
+    const claimed = await q.query(
+      "update invitations set accepted_at = now(), accepted_by = $2 where id = $1 and accepted_at is null and revoked_at is null returning id",
+      [inv.id, c.var.user.id],
+    );
+    if (!claimed.rows.length) throw conflict("already_accepted", "Este convite já foi usado.");
     await q.query(
       `insert into memberships (establishment_id, user_id, role) values ($1, $2, $3)
        on conflict (establishment_id, user_id) do update set role = excluded.role, active = true`,
       [inv.establishment_id, c.var.user.id, inv.role],
     );
-    await q.query("update invitations set accepted_at = now(), accepted_by = $2 where id = $1", [inv.id, c.var.user.id]);
   });
   return c.json({ establishmentId: inv.establishment_id });
 });
@@ -98,7 +103,7 @@ invitationRoutes.post("/:token/accept", requireUser, async (c) => {
 // --------------------------------------------------------------- dentro do estabelecimento
 
 export const tenantRoutes = new Hono<AppEnv>();
-tenantRoutes.use("*", requireUser, requireTenant);
+// Sessão e vínculo são checados uma vez em app.ts (rotas montadas sob /api/e/:eid).
 
 tenantRoutes.get("/", async (c) => {
   const { rows } = await c.var.db.query<Record<string, unknown>>(

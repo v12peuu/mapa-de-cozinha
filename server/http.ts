@@ -91,7 +91,13 @@ export const zOptText = (max = 500) =>
     .optional()
     .nullable()
     .transform((v) => (v ? v : null));
-export const zDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
+export const zDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.")
+  .refine((v) => {
+    const d = new Date(`${v}T12:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v && v >= "2000-01-01" && v <= "2100-12-31";
+  }, "Data inválida.");
 export const zQty = z.coerce
   .number({ message: "Quantidade inválida." })
   .finite("Quantidade inválida.")

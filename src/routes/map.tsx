@@ -1,3 +1,4 @@
+import { plural } from "@/lib/format";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -75,7 +76,7 @@ export function MapPage() {
       {!equipment.length ? (
         <EmptyMap canEdit={can("map.manage")} eid={eid} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="grid *:min-w-0 gap-4 lg:grid-cols-[1fr_380px]">
           <KitchenMap
             className="h-[calc(100dvh-260px)] min-h-[440px] lg:h-[calc(100dvh-200px)]"
             equipment={equipment}
@@ -158,12 +159,12 @@ export function EquipmentPanel({ id }: { id: string }) {
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-1.5">
-        <span className="rounded-full bg-paper-2 px-2.5 py-1 text-[12px] font-bold">{stats?.itemCount ?? 0} itens</span>
-        <span className="rounded-full bg-paper-2 px-2.5 py-1 text-[12px] font-bold">{stats?.lotCount ?? 0} lotes</span>
-        {!!stats?.expired && <StatusPill kind="expired">{stats.expired} vencido(s)</StatusPill>}
+        <span className="rounded-full bg-paper-2 px-2.5 py-1 text-[12px] font-bold">{plural(stats?.itemCount ?? 0, "item", "itens")}</span>
+        <span className="rounded-full bg-paper-2 px-2.5 py-1 text-[12px] font-bold">{plural(stats?.lotCount ?? 0, "lote", "lotes")}</span>
+        {!!stats?.expired && <StatusPill kind="expired">{plural(stats.expired, "vencido", "vencidos")}</StatusPill>}
         {!!stats?.soon && <StatusPill kind="soon">{stats.soon} vencendo</StatusPill>}
         {!!stats?.low && <StatusPill kind="low">{stats.low} abaixo do mín.</StatusPill>}
-        {!!stats?.divergences && <StatusPill kind="diverge">{stats.divergences} divergência(s)</StatusPill>}
+        {!!stats?.divergences && <StatusPill kind="diverge">{plural(stats.divergences, "divergência", "divergências")}</StatusPill>}
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button variant="dark" icon={<ArrowUpFromLine className="size-4" />} onClick={() => movement.open({ type: "withdrawal", locationId: id })}>
@@ -275,7 +276,7 @@ export function MapEditorPage({ embedded }: { embedded?: boolean } = {}) {
           actions={<SaveState saving={saving} />}
         />
       )}
-      <div className="grid gap-4 lg:grid-cols-[260px_1fr_320px]">
+      <div className="grid *:min-w-0 gap-4 lg:grid-cols-[260px_1fr_320px]">
         <Card className="order-2 p-4 lg:order-1">
           <div className="mb-3 text-sm font-semibold">Biblioteca de equipamentos</div>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">

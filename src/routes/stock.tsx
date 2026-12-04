@@ -25,7 +25,7 @@ import { ItemRow, LotRow, MovementRow } from "@/components/rows";
 import { useEst } from "@/lib/est-context";
 import { keys, useItem, useItems, useLot } from "@/lib/queries";
 import { api, errorMessage } from "@/lib/api";
-import { day, dayFull, expiryKind, expiryText, qty, relative, unitShort } from "@/lib/format";
+import { day, dayFull, expiryKind, expiryText, plural, qty, relative, unitShort } from "@/lib/format";
 import { CATEGORY_SUGGESTIONS, UNITS, UNIT_LABEL, type Unit } from "@shared/domain";
 import { useMovementSheet, useLocationTree } from "@/features/movements/MovementSheet";
 import { QrCode } from "@/features/qr/QrCode";
@@ -188,7 +188,7 @@ export function ItemPage() {
           </>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid *:min-w-0 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <Card className="overflow-hidden">
             <div className="grid grid-cols-2 divide-x divide-line sm:grid-cols-3">
@@ -211,7 +211,7 @@ export function ItemPage() {
                 <div className="text-[13px] font-semibold text-muted">Próxima validade</div>
                 <div className="mt-1 font-display text-2xl font-bold tracking-tight">{item.nextExpiry ? day(item.nextExpiry) : "—"}</div>
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {item.expired > 0 && <StatusPill kind="expired">{item.expired} vencido(s)</StatusPill>}
+                  {item.expired > 0 && <StatusPill kind="expired">{plural(item.expired, "vencido", "vencidos")}</StatusPill>}
                   {item.soon > 0 && <StatusPill kind="soon">{item.soon} vencendo</StatusPill>}
                   {item.low && <StatusPill kind="low" />}
                 </div>
@@ -479,8 +479,10 @@ function ItemForm({ initial }: { initial?: import("@/lib/types").Item }) {
           <div className="text-sm font-semibold">Onde pode ser guardado</div>
           <p className="mb-3 text-[13px] text-muted">Opcional. Ajuda a mostrar no mapa onde está faltando.</p>
           <div className="flex flex-wrap gap-2">
-            {tree.all.map((l) => (
-              <Chip key={l.id} active={locs.includes(l.id)} onClick={() => setLocs(locs.includes(l.id) ? locs.filter((x) => x !== l.id) : [...locs, l.id])}>
+            {tree.groups
+              .flatMap((g) => g.items.flatMap(({ equipment, children }) => [equipment, ...children]))
+              .map((l) => (
+                <Chip key={l.id} active={locs.includes(l.id)} onClick={() => setLocs(locs.includes(l.id) ? locs.filter((x) => x !== l.id) : [...locs, l.id])}>
                 {l.parentId ? `↳ ${l.name}` : l.name}
               </Chip>
             ))}
@@ -547,7 +549,7 @@ export function LotPage() {
           )
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid *:min-w-0 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <Card className={cn("p-5", kind === "expired" ? "border-expired/40 bg-expired-soft" : kind === "soon" ? "border-soon/40 bg-soon-soft" : "")}>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -585,12 +587,12 @@ export function LotPage() {
           <section>
             <SectionTitle>Onde está guardado</SectionTitle>
             {balances.length ? (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid gap-2">
                 {balances.map((b) => (
                   <Link key={b.locationId} to="/e/$eid/locais/$locId" params={{ eid, locId: b.locationId }} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3 hover:border-ink-5">
                     <EquipmentBadge type={b.equipmentType} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-semibold">{b.locationName}</div>
+                      <div className="font-semibold leading-snug">{b.locationName}</div>
                       <Kbd>{b.code}</Kbd>
                     </div>
                     <div className="font-display text-lg font-bold tabular">{qty(b.quantity, lot.baseUnit)}</div>

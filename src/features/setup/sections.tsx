@@ -65,7 +65,7 @@ export function EstablishmentForm({ onSaved, submitLabel = "Salvar" }: { onSaved
       </div>
       <Field label="Avisar vencimento com quantos dias de antecedência?" hint="Lotes que vencem dentro desse prazo aparecem em amarelo.">
         {(id) => (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {[1, 2, 3, 5, 7].map((d) => (
               <Chip key={d} active={Number(days) === d} onClick={() => setDays(String(d))} disabled={!editable}>
                 {d} {d === 1 ? "dia" : "dias"}

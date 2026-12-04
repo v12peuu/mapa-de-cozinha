@@ -82,9 +82,17 @@ export function LotRow({ s, eid, showLocation = true, showItem = true }: { s: St
           <span className="font-mono text-[12px] font-bold text-muted">{s.lotCode}</span>
           {s.openedAt && <span className="rounded bg-soon-soft px-1.5 text-[11px] font-bold text-soon-ink">aberto</span>}
         </div>
-        <div className="truncate text-[13px] text-muted">
-          {showLocation && <>{s.equipmentName !== s.locationName ? `${s.equipmentName} › ${s.locationName}` : s.locationName} · </>}
-          {kind ? <span className={kind === "expired" ? "font-semibold text-expired-ink" : "font-semibold text-soon-ink"}>{expiryText(s.daysLeft, s.expiresAt)}</span> : expiryText(s.daysLeft, s.expiresAt)}
+        {/* A validade nunca é cortada: em tela estreita, o nome do local é que encolhe. */}
+        <div className="flex min-w-0 text-[13px] text-muted">
+          {showLocation && (
+            <span className="truncate">
+              {s.equipmentName !== s.locationName ? `${s.equipmentName} › ${s.locationName}` : s.locationName}
+            </span>
+          )}
+          {showLocation && <span className="shrink-0 whitespace-pre"> · </span>}
+          <span className={cn("shrink-0", kind === "expired" ? "font-semibold text-expired-ink" : kind === "soon" ? "font-semibold text-soon-ink" : "")}>
+            {expiryText(s.daysLeft, s.expiresAt)}
+          </span>
         </div>
       </div>
       <div className="font-display text-[17px] font-bold tabular">{qty(s.quantity, s.baseUnit)}</div>

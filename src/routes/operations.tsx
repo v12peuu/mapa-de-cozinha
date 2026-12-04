@@ -23,7 +23,7 @@ import { ItemRow, LotRow, MovementRow } from "@/components/rows";
 import { useEst } from "@/lib/est-context";
 import { keys, useAlerts, useAreas, useLocations, useMembers, useMovements } from "@/lib/queries";
 import { api, errorMessage } from "@/lib/api";
-import { dayKey, day, num, qty, relative, unitShort } from "@/lib/format";
+import { dayKey, day, num, qty, relative, unitShort, plural } from "@/lib/format";
 import { MOVEMENT_LABEL, MOVEMENT_TYPES } from "@shared/domain";
 import { Scanner } from "@/features/qr/Scanner";
 import { locationLabel } from "@/features/movements/MovementSheet";
@@ -160,7 +160,7 @@ export function MovementsPage() {
             <section key={k}>
               <div className="mb-1 flex items-baseline justify-between">
                 <h2 className="font-display text-lg font-semibold">{k}</h2>
-                <span className="text-sm text-muted">{ms.length} registro(s)</span>
+                <span className="text-sm text-muted">{plural(ms.length, "registro", "registros")}</span>
               </div>
               <Card className="px-4">
                 <div className="divide-y divide-line">
@@ -344,7 +344,7 @@ export function CountPage() {
     return (
       <div>
         <PageHeader title="Contagem rápida" subtitle="Escolha uma área ou um equipamento e confira o que existe de verdade. Leva poucos minutos." />
-        <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <div className="grid *:min-w-0 gap-6 lg:grid-cols-[1.3fr_1fr]">
           <div className="space-y-5">
             {(areas.data ?? []).length > 0 && (
               <section>
@@ -354,7 +354,7 @@ export function CountPage() {
                     <Link key={a.id} to="/e/$eid/contagem" params={{ eid }} search={{ area: a.id }} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 hover:border-ink-5">
                       <span className="size-3 rounded-full" style={{ background: a.color }} />
                       <span className="flex-1 font-semibold">{a.name}</span>
-                      <span className="text-sm text-muted">{a.equipmentCount} equip.</span>
+                      <span className="text-sm text-muted">{plural(a.equipmentCount, "equipamento", "equipamentos")}</span>
                     </Link>
                   ))}
                 </div>
@@ -367,7 +367,7 @@ export function CountPage() {
                   <Link key={l.id} to="/e/$eid/contagem" params={{ eid }} search={{ local: l.id }} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3 hover:border-ink-5">
                     <EquipmentBadge type={l.type} size="sm" />
                     <span className="flex-1 truncate font-semibold">{l.name}</span>
-                    <span className="text-sm text-muted">{l.stats?.lotCount ?? 0} lotes</span>
+                    <span className="text-sm text-muted">{plural(l.stats?.lotCount ?? 0, "lote", "lotes")}</span>
                   </Link>
                 ))}
               </div>
@@ -384,9 +384,9 @@ export function CountPage() {
                       <span className="text-muted">{relative(h.createdAt)}</span>
                     </div>
                     <div className="text-muted">
-                      {h.userName} · {h.lines} lotes · {h.matches} conferem
+                      {h.userName} · {plural(h.lines, "lote", "lotes")} · {h.matches} {h.matches === 1 ? "confere" : "conferem"}
                       {h.applied > 0 && ` · ${h.applied} ajustados`}
-                      {h.pending > 0 && <span className="font-semibold text-diverge-ink"> · {h.pending} pendentes</span>}
+                      {h.pending > 0 && <span className="font-semibold text-diverge-ink"> · {plural(h.pending, "pendente", "pendentes")}</span>}
                     </div>
                   </div>
                 ))}
@@ -412,10 +412,10 @@ export function CountPage() {
         </div>
         <h1 className="mt-5 font-display text-3xl font-bold tracking-tight">Contagem registrada</h1>
         <p className="mt-2 text-muted">
-          {result.counted} lotes conferidos em {title}. {result.matches} batem com o sistema.
+          {plural(result.counted, "lote conferido", "lotes conferidos")} em {title}. {result.matches} {result.matches === 1 ? "bate" : "batem"} com o sistema.
         </p>
-        {result.applied > 0 && <p className="mt-2 font-semibold text-ok-ink">{result.applied} divergência(s) ajustada(s) com a sua justificativa.</p>}
-        {result.pending > 0 && <p className="mt-2 font-semibold text-diverge-ink">{result.pending} divergência(s) enviada(s) para o gerente revisar.</p>}
+        {result.applied > 0 && <p className="mt-2 font-semibold text-ok-ink">{result.applied === 1 ? "1 divergência ajustada" : `${result.applied} divergências ajustadas`} com a sua justificativa.</p>}
+        {result.pending > 0 && <p className="mt-2 font-semibold text-diverge-ink">{result.pending === 1 ? "1 divergência enviada" : `${result.pending} divergências enviadas`} para o gerente revisar.</p>}
         <div className="mt-6 flex justify-center gap-2">
           <Link to="/e/$eid/contagem" params={{ eid }}>
             <Button variant="outline">Contar outro local</Button>
@@ -513,7 +513,7 @@ export function CountPage() {
           <div className="mx-auto flex max-w-3xl items-center gap-3">
             <div className="flex-1 text-sm">
               <b>{filled.length}</b> de {lines.length} conferidos
-              {divergent.length > 0 && <span className="font-semibold text-diverge-ink"> · {divergent.length} divergência(s)</span>}
+              {divergent.length > 0 && <span className="font-semibold text-diverge-ink"> · {plural(divergent.length, "divergência", "divergências")}</span>}
             </div>
             <Button size="lg" disabled={!filled.length} onClick={() => setReview(true)}>
               Concluir contagem
@@ -533,7 +533,7 @@ export function CountPage() {
       >
         <div className="space-y-4">
           <p className="text-[15px] text-muted">
-            {filled.length} lotes conferidos, {filled.length - divergent.length} batem com o sistema.
+            {plural(filled.length, "lote conferido", "lotes conferidos")}, {filled.length - divergent.length} {filled.length - divergent.length === 1 ? "bate" : "batem"} com o sistema.
           </p>
           {divergent.length > 0 && (
             <>

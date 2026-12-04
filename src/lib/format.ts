@@ -15,6 +15,11 @@ export function qty(n: number, unit: string): string {
   return `${num(n)} ${unitShort(unit)}`;
 }
 
+/** "1 lote", "3 lotes", "0 lotes". */
+export function plural(n: number, one: string, many: string): string {
+  return `${num(n)} ${n === 1 ? one : many}`;
+}
+
 export function unitName(unit: string, n = 2): string {
   const u = UNIT_LABEL[unit as Unit];
   if (!u) return unit;
