@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Building2, Loader2, LogOut, Plus } from "lucide-react";
+import { ArrowRight, Building2, Loader2, LogOut, Plus, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand";
 import { Button, Card, Chip, EmptyState, Field, Input } from "@/components/ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
@@ -29,9 +29,16 @@ export function EstablishmentsPage() {
       <header className="blueprint bg-ink px-5 py-5 text-paper sm:px-10">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <Logo />
+          <div className="flex items-center gap-1">
+          {me.data?.user?.isOwner && (
+            <Link to="/dono" className="flex items-center gap-2 rounded-xl bg-lime px-3 py-2 text-sm font-semibold text-ink hover:bg-lime-2">
+              <ShieldCheck className="size-4" /> Painel do dono
+            </Link>
+          )}
           <button onClick={logout} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-smoke hover:bg-ink-3 hover:text-paper">
             <LogOut className="size-4" /> Sair
           </button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 py-8 sm:px-10">

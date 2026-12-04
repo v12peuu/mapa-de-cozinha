@@ -27,6 +27,7 @@ import { AlertsPage, CountPage, MovementsPage, ScanPage } from "@/routes/operati
 import { QrCodesPage } from "@/routes/qrcodes";
 import { SettingsPage } from "@/routes/settings";
 import { OnboardingPage } from "@/routes/onboarding";
+import { OwnerPage } from "@/routes/owner";
 
 // ------------------------------------------------------------------ helpers de busca
 
@@ -127,6 +128,17 @@ const establishmentsRoute = createRoute({
   ),
 });
 
+// Painel do dono do sistema. O servidor só responde para os e-mails de OWNER_EMAILS.
+const ownerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/dono",
+  component: () => (
+    <RequireAuth>
+      <OwnerPage />
+    </RequireAuth>
+  ),
+});
+
 const estRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/e/$eid",
@@ -204,6 +216,7 @@ const routeTree = rootRoute.addChildren([
   inviteRoute,
   qrRoute,
   establishmentsRoute,
+  ownerRoute,
   estRoute.addChildren([
     onboardingRoute,
     shellRoute.addChildren([

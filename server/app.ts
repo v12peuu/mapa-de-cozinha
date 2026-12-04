@@ -13,6 +13,7 @@ import { qrRoutes, stockRoutes } from "./routes/stock.js";
 import { requireTenant, requireUser } from "./auth.js";
 import { accountSummary, requireWritableTenant } from "./services/billing.js";
 import { webhookRoutes } from "./routes/webhooks.js";
+import { ownerRoutes } from "./routes/owner.js";
 
 const isProd = () => process.env.NODE_ENV === "production";
 
@@ -89,6 +90,8 @@ export function createApp(db: Db) {
   app.route("/api/invitations", invitationRoutes);
   app.route("/api/qr", qrRoutes);
   app.route("/api/establishments", establishmentRoutes);
+  // Painel do dono do sistema (OWNER_EMAILS). Clientes comuns recebem 404.
+  app.route("/api/owner", ownerRoutes);
   // Plano da conta logada (como dona dos estabelecimentos que criou).
   app.get("/api/billing", requireUser, async (c) => c.json(await accountSummary(c.var.db, c.var.user.id)));
   // Uma única checagem de sessão e de vínculo para todas as rotas do estabelecimento.

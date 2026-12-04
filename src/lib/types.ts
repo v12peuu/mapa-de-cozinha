@@ -1,7 +1,7 @@
 import type { LocationType, MovementType, Role, SubscriptionStatus } from "@shared/domain";
 
 export interface Me {
-  user: { id: string; name: string; email: string } | null;
+  user: { id: string; name: string; email: string; isOwner?: boolean } | null;
   establishments: Array<{
     id: string;
     name: string;

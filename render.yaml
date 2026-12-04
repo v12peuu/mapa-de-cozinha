@@ -42,3 +42,6 @@ services:
         sync: false
       - key: CAKTO_OFFER_EXTRA
         sync: false
+      # E-mail da conta do dono do sistema (painel /dono). Vários: separe por vírgula.
+      - key: OWNER_EMAILS
+        sync: false
