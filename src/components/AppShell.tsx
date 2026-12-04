@@ -15,6 +15,7 @@ import {
   QrCode,
   ScanLine,
   Settings,
+  ShieldCheck,
   Warehouse,
 } from "lucide-react";
 import { Logo, LogoMark } from "./brand";
@@ -140,6 +141,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               <LogOut className="size-4.5" />
             </button>
           </div>
+          {me.data?.user?.isOwner && (
+            <Link to="/dono" className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-lime hover:bg-ink-3">
+              <ShieldCheck className="size-4.5" /> Painel do dono
+            </Link>
+          )}
         </div>
       </aside>
 
@@ -245,6 +251,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <LogOut className="size-4.5" /> Sair
           </button>
+          {me.data?.user?.isOwner && (
+            <Link
+              to="/dono"
+              onClick={() => setMore(false)}
+              className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-2xl border border-lime text-sm font-semibold text-lime"
+            >
+              <ShieldCheck className="size-4.5" /> Painel do dono
+            </Link>
+          )}
         </div>
         <p className="mt-4 text-center text-xs text-smoke">
           {me.data?.user?.name} · {ROLE_LABEL[est.role]}

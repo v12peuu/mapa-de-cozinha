@@ -74,11 +74,19 @@ interface CaktoData {
   id?: string;
   status?: string;
   callback?: string | null;
-  customer?: { email?: string | null } | null;
+  customer?: { name?: string | null; email?: string | null; phone?: string | null } | null;
   offer?: { id?: string | null } | null;
   subscription?: { id?: string | null; next_payment_date?: string | null } | null;
   subscription_period?: number | null;
   paidAt?: string | null;
+}
+
+const clean = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+
+/** Contato de quem pagou, como a Cakto manda (telefone só com dígitos, com DDI: 5511999999999). */
+function customerContact(d: CaktoData) {
+  const phone = clean(d.customer?.phone, 40)?.replace(/[^\d+]/g, "") || null;
+  return { name: clean(d.customer?.name, 160), email: clean(d.customer?.email, 160), phone };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -124,6 +132,7 @@ export async function handleCaktoEvent(q: Queryable, event: string, d: CaktoData
   const ownerId = await findOwner(q, d);
   if (!ownerId) return record("unknown_customer");
 
+  const contact = customerContact(d);
   const externalId = d.subscription?.id ?? d.id;
   if (!externalId) return record("missing_id", ownerId);
 
@@ -132,13 +141,15 @@ export async function handleCaktoEvent(q: Queryable, event: string, d: CaktoData
     const days = cycle === "yearly" ? 366 : 31;
     const paidUntil = next && !Number.isNaN(next.getTime()) ? next : new Date(Date.now() + days * 24 * 3600 * 1000);
     await q.query(
-      `insert into provider_subscriptions (provider, external_id, owner_id, kind, cycle, status, paid_until, customer_email)
-       values ('cakto', $1, $2, $3, $4, 'active', $5, $6)
+      `insert into provider_subscriptions (provider, external_id, owner_id, kind, cycle, status, paid_until, customer_email, customer_name, customer_phone)
+       values ('cakto', $1, $2, $3, $4, 'active', $5, $6, $7, $8)
        on conflict (provider, external_id) do update
          set status = 'active', owner_id = excluded.owner_id, kind = excluded.kind, cycle = excluded.cycle,
              paid_until = greatest(provider_subscriptions.paid_until, excluded.paid_until),
-             customer_email = coalesce(excluded.customer_email, provider_subscriptions.customer_email), updated_at = now()`,
-      [externalId, ownerId, kind, cycle, paidUntil.toISOString(), d.customer?.email ?? null],
+             customer_email = coalesce(excluded.customer_email, provider_subscriptions.customer_email),
+             customer_name = coalesce(excluded.customer_name, provider_subscriptions.customer_name),
+             customer_phone = coalesce(excluded.customer_phone, provider_subscriptions.customer_phone), updated_at = now()`,
+      [externalId, ownerId, kind, cycle, paidUntil.toISOString(), contact.email, contact.name, contact.phone],
     );
   } else {
     const status = effect === "late" ? "past_due" : "canceled";
@@ -153,6 +164,14 @@ export async function handleCaktoEvent(q: Queryable, event: string, d: CaktoData
   }
 
   await recomputeSubscription(q, ownerId);
+  // Nome, e-mail e telefone de quem pagou, para o painel do dono.
+  if (contact.name || contact.email || contact.phone) {
+    await q.query(
+      `update subscriptions set billing_name = coalesce($2, billing_name), billing_email = coalesce($3, billing_email),
+              billing_phone = coalesce($4, billing_phone) where owner_id = $1`,
+      [ownerId, contact.name, contact.email, contact.phone],
+    );
+  }
   return record("applied", ownerId);
 }
 

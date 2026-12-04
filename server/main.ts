@@ -6,6 +6,7 @@ import { createDb } from "./db/client.js";
 import { migrate } from "./db/migrate.js";
 import { createApp } from "./app.js";
 import { seedDemo } from "./db/seed.js";
+import { ensureOwnerCourtesy } from "./services/owner.js";
 
 loadEnv();
 
@@ -15,6 +16,8 @@ const db = createDb({ url: process.env.DATABASE_URL || undefined, dataDir });
 
 const applied = await migrate(db);
 if (applied.length) console.log(`Migrations aplicadas: ${applied.join(", ")}`);
+// A conta do dono do sistema (OWNER_EMAILS) fica sempre como cortesia.
+await ensureOwnerCourtesy(db);
 
 if (process.env.NODE_ENV !== "production" && process.env.SEED_DEMO !== "0") {
   const seeded = await seedDemo(db);

@@ -14,6 +14,7 @@ import {
   verifyPassword,
 } from "../auth.js";
 import { appUrl, mailerConfigured, sendMail } from "../mailer.js";
+import { isOwnerEmail } from "../services/owner.js";
 
 const zEmail = z.string().trim().toLowerCase().email("Informe um e-mail válido.").max(160);
 const zPassword = z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(200);
@@ -50,7 +51,10 @@ async function me(c: Parameters<typeof readSession>[0], userId: string) {
 authRoutes.get("/me", async (c) => {
   const user = await readSession(c);
   if (!user) return c.json({ user: null, establishments: [] });
-  return c.json({ user: { id: user.id, name: user.name, email: user.email }, establishments: await me(c, user.id) });
+  return c.json({
+    user: { id: user.id, name: user.name, email: user.email, isOwner: isOwnerEmail(user.email) },
+    establishments: await me(c, user.id),
+  });
 });
 
 authRoutes.post("/signup", async (c) => {
