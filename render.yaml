@@ -33,3 +33,12 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Cobrança pela Cakto. Preencha no painel do Render (Environment). Veja o .env.example.
+      - key: CAKTO_WEBHOOK_SECRET
+        sync: false
+      - key: CAKTO_OFFER_MONTHLY
+        sync: false
+      - key: CAKTO_OFFER_YEARLY
+        sync: false
+      - key: CAKTO_OFFER_EXTRA
+        sync: false
