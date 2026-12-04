@@ -50,6 +50,7 @@ export interface Billing {
   writable: boolean;
   readOnly: boolean;
   enforced: boolean;
+  checkout: { monthly: string | null; yearly: string | null; extra: string | null } | null;
 }
 
 export interface Area {

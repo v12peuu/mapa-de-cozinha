@@ -3,13 +3,20 @@ import type { AppEnv } from "../http.js";
 import { HttpError } from "../http.js";
 import type { Queryable } from "../db/client.js";
 import { PLAN, type SubscriptionStatus } from "../../shared/domain.js";
+import { caktoConfigured, checkoutLinks } from "./cakto.js";
 
 /**
  * Assinatura do Estocaí. A conta que paga é a de quem criou o estabelecimento (establishments.created_by).
  * O limite de estabelecimentos vale sempre. O modo consulta (só leitura quando o teste acaba sem pagamento)
- * só é aplicado com BILLING_ENFORCED=1, para não travar ninguém antes de a cobrança estar ligada.
+ * liga sozinho quando a Cakto está configurada (ou à força com BILLING_ENFORCED=1; BILLING_ENFORCED=0 desliga).
  */
-export const billingEnforced = () => process.env.BILLING_ENFORCED === "1";
+export const billingEnforced = () => {
+  const flag = process.env.BILLING_ENFORCED?.trim();
+  if (flag === "1") return true;
+  if (flag === "0") return false;
+  // Com a Cakto configurada já existe como pagar: o modo consulta liga sozinho.
+  return caktoConfigured();
+};
 
 interface SubscriptionRow {
   status: SubscriptionStatus;
@@ -91,6 +98,7 @@ export async function accountSummary(q: Queryable, ownerId: string) {
     writable,
     readOnly: billingEnforced() && !writable,
     enforced: billingEnforced(),
+    checkout: checkoutLinks(ownerId),
   };
 }
 

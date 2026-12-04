@@ -12,6 +12,7 @@ import { itemRoutes } from "./routes/items.js";
 import { qrRoutes, stockRoutes } from "./routes/stock.js";
 import { requireTenant, requireUser } from "./auth.js";
 import { accountSummary, requireWritableTenant } from "./services/billing.js";
+import { webhookRoutes } from "./routes/webhooks.js";
 
 const isProd = () => process.env.NODE_ENV === "production";
 
@@ -61,7 +62,8 @@ export function createApp(db: Db) {
     c.set("db", db);
     c.header("Cache-Control", "no-store");
     // Proteção contra CSRF: escritas só com JSON e, se houver Origin, do mesmo host.
-    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method)) {
+    // Webhooks vêm de servidores de pagamento (sem navegador) e têm verificação própria.
+    if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/webhooks/")) {
       const type = (c.req.header("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
       if (type !== "application/json") {
         throw new HttpError(400, "bad_request", "Envie os dados em JSON.");
@@ -83,6 +85,7 @@ export function createApp(db: Db) {
 
   app.get("/api/health", (c) => c.json({ ok: true, db: db.kind }));
   app.route("/api/auth", authRoutes);
+  app.route("/api/webhooks", webhookRoutes);
   app.route("/api/invitations", invitationRoutes);
   app.route("/api/qr", qrRoutes);
   app.route("/api/establishments", establishmentRoutes);

@@ -108,13 +108,50 @@ export function PlanSection() {
               {b.status === "canceled" ? "Acesso até" : "Próxima cobrança em"} {day(b.currentPeriodEnd)}.
             </div>
           )}
-          {b.status !== "active" && b.status !== "courtesy" && (
+          {b.status !== "courtesy" && b.checkout && (
+            <div className="space-y-2">
+              {b.status !== "active" && b.checkout.monthly && (
+                <div className="flex flex-wrap gap-2">
+                  <PayLink href={b.checkout.monthly} primary>
+                    Assinar por {money(PLAN.monthlyCents)}/mês
+                  </PayLink>
+                  {b.checkout.yearly && <PayLink href={b.checkout.yearly}>Assinar anual por {money(PLAN.yearlyCents)}</PayLink>}
+                </div>
+              )}
+              {b.status === "active" && b.checkout.extra && (
+                <PayLink href={b.checkout.extra}>
+                  Adicionar estabelecimento extra ({money(PLAN.extraEstablishmentMonthlyCents)}/mês)
+                </PayLink>
+              )}
+              <p className="text-[13px] text-muted">
+                Pagamento seguro pela Cakto, por Pix ou cartão. Use o mesmo e-mail da sua conta do Estocaí. Depois de pagar, o plano é liberado
+                em instantes.
+              </p>
+            </div>
+          )}
+          {b.status !== "active" && b.status !== "courtesy" && !b.checkout && (
             <div className="rounded-xl border border-dashed border-line-strong p-3 text-sm text-muted">
-              O pagamento por Pix, boleto ou cartão será liberado aqui em breve.
+              O pagamento por Pix ou cartão será liberado aqui em breve.
             </div>
           )}
         </div>
       )}
     </Card>
+  );
+}
+
+function PayLink({ href, primary, children }: { href: string; primary?: boolean; children: React.ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold transition",
+        primary ? "bg-ink text-lime hover:bg-ink-2" : "border border-line-strong bg-card hover:bg-paper-2",
+      )}
+    >
+      {children}
+    </a>
   );
 }
