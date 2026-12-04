@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AppEnv, Ctx } from "../http.js";
 import { HttpError, body, conflict, forbidden, notFound, randomToken, sha256, zId, zName } from "../http.js";
 import { requireUser } from "../auth.js";
+import { assertCanCreateEstablishment, establishmentBilling } from "../services/billing.js";
 import { appUrl, mailerConfigured, sendMail } from "../mailer.js";
 import { AREA_COLORS, ESTABLISHMENT_KINDS, ROLES, ROLE_LABEL, can, type Permission } from "../../shared/domain.js";
 
@@ -25,6 +26,7 @@ establishmentRoutes.post("/", async (c) => {
     }),
   );
   const est = await c.var.db.tx(async (q) => {
+    await assertCanCreateEstablishment(q, c.var.user.id);
     const { rows } = await q.query<{ id: string }>(
       "insert into establishments (name, kind, city, created_by) values ($1, $2, $3, $4) returning id",
       [input.name, input.kind || ESTABLISHMENT_KINDS[0], input.city || null, c.var.user.id],
@@ -125,6 +127,7 @@ tenantRoutes.get("/", async (c) => {
     onboardingStep: e.onboarding_step,
     today: e.today,
     role: c.var.tenant.role,
+    billing: await establishmentBilling(c.var.db, c.var.tenant.establishmentId, c.var.user.id),
   });
 });
 

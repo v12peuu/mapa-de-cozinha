@@ -216,7 +216,7 @@ export function SignupPage() {
     }
   };
   return (
-    <AuthLayout title="Criar conta" subtitle="Em poucos minutos sua cozinha estará mapeada.">
+    <AuthLayout title="Criar conta" subtitle="14 dias grátis, sem cartão. Em poucos minutos sua cozinha estará mapeada.">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Seu nome">{(id) => <Input id={id} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <Field label="E-mail">

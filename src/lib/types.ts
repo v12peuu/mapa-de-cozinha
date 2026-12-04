@@ -1,4 +1,4 @@
-import type { LocationType, MovementType, Role } from "@shared/domain";
+import type { LocationType, MovementType, Role, SubscriptionStatus } from "@shared/domain";
 
 export interface Me {
   user: { id: string; name: string; email: string } | null;
@@ -24,6 +24,32 @@ export interface Establishment {
   onboardingStep: number;
   today: string;
   role: Role;
+  billing: EstablishmentBilling;
+}
+
+export interface EstablishmentBilling {
+  ownerIsYou: boolean;
+  status: SubscriptionStatus;
+  writable: boolean;
+  readOnly: boolean;
+  trialDaysLeft: number | null;
+}
+
+export interface Billing {
+  plan: string;
+  status: SubscriptionStatus;
+  billingCycle: "monthly" | "yearly";
+  trialEndsAt: string;
+  trialDaysLeft: number | null;
+  currentPeriodEnd: string | null;
+  includedEstablishments: number;
+  extraEstablishments: number;
+  establishmentLimit: number;
+  establishmentsUsed: number;
+  priceCents: number;
+  writable: boolean;
+  readOnly: boolean;
+  enforced: boolean;
 }
 
 export interface Area {

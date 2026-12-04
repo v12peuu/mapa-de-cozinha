@@ -6,7 +6,7 @@ import type { Role } from "../shared/domain.js";
 
 export class HttpError extends Error {
   constructor(
-    public status: 400 | 401 | 403 | 404 | 409 | 422 | 429,
+    public status: 400 | 401 | 402 | 403 | 404 | 409 | 422 | 429,
     public code: string,
     message: string,
     public details?: unknown,

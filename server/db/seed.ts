@@ -41,6 +41,12 @@ export async function seedDemo(db: Db, opts: { force?: boolean } = {}): Promise<
       [users.admin],
     )
   ).rows[0]!.id;
+  // Conta de demonstração nunca entra em modo consulta.
+  await db.query(
+    `insert into subscriptions (owner_id, status) values ($1, 'courtesy')
+     on conflict (owner_id) do update set status = 'courtesy'`,
+    [users.admin],
+  );
   for (const role of ["admin", "manager", "staff"] as Role[]) {
     await db.query("insert into memberships (establishment_id, user_id, role) values ($1, $2, $3)", [est, users[role], role]);
   }
