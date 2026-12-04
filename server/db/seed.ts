@@ -7,7 +7,7 @@ import { registerMovement, type MovementContext, type MovementInput } from "../s
 import { submitCount } from "../services/counts.js";
 import type { Role, Unit } from "../../shared/domain.js";
 
-export const DEMO_EMAIL = "demo@mapadecozinha.app";
+export const DEMO_EMAIL = "demo@estocai.app";
 export const DEMO_PASSWORD = "cozinha123";
 
 function addDays(days: number) {
@@ -24,8 +24,8 @@ export async function seedDemo(db: Db, opts: { force?: boolean } = {}): Promise<
   const users: Record<string, string> = {};
   for (const [key, name, email] of [
     ["admin", "Marina Alves", DEMO_EMAIL],
-    ["manager", "Carla Souza", "gerente@mapadecozinha.app"],
-    ["staff", "João Lima", "equipe@mapadecozinha.app"],
+    ["manager", "Carla Souza", "gerente@estocai.app"],
+    ["staff", "João Lima", "equipe@estocai.app"],
   ] as const) {
     const { rows } = await db.query<{ id: string }>(
       "insert into users (email, name, password_hash) values ($1, $2, $3) on conflict do nothing returning id",

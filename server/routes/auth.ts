@@ -107,7 +107,7 @@ authRoutes.post("/forgot", async (c) => {
     const link = `${appUrl(new URL(c.req.url).origin)}/redefinir-senha/${token}`;
     await sendMail({
       to: input.email,
-      subject: "Redefinir sua senha do Mapa de Cozinha",
+      subject: "Redefinir sua senha do Estocaí",
       text: `Olá, ${rows[0].name}.\n\nPara criar uma nova senha, abra o link abaixo (válido por 1 hora):\n${link}\n\nSe você não pediu isso, ignore este e-mail.`,
     });
     if (isDev() && !mailerConfigured()) devLink = link;

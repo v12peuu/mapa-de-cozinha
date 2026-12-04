@@ -341,7 +341,7 @@ tenantRoutes.post("/invitations", async (c) => {
   const link = `${appUrl(new URL(c.req.url).origin)}/convite/${token}`;
   const sent = await sendMail({
     to: input.email,
-    subject: `${c.var.user.name} convidou você para ${rows[0]!.name} no Mapa de Cozinha`,
+    subject: `${c.var.user.name} convidou você para ${rows[0]!.name} no Estocaí`,
     text: `Você foi convidado como ${ROLE_LABEL[input.role]} em ${rows[0]!.name}.\n\nAceite o convite (válido por 7 dias):\n${link}`,
   });
   // O link volta para o administrador poder compartilhar por WhatsApp quando não houver e-mail configurado.

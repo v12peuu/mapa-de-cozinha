@@ -199,7 +199,7 @@ export function ScanPage() {
     setError(null);
     const m = text.match(/\/q\/([A-Za-z0-9_-]{8,64})/) ?? text.match(/^([A-Za-z0-9_-]{8,64})$/);
     if (!m) {
-      setError("Este QR não é do Mapa de Cozinha.");
+      setError("Este QR não é do Estocaí.");
       vibrate([40, 40, 40]);
       return;
     }

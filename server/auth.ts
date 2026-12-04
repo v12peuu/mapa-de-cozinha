@@ -28,7 +28,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 // Hash fixo usado quando o e-mail não existe, para o login levar o mesmo tempo com ou sem conta.
 let dummyHash: Promise<string> | null = null;
 export async function verifyAgainstDummy(password: string) {
-  dummyHash ??= hashPassword("conta-inexistente-mapa-de-cozinha");
+  dummyHash ??= hashPassword("conta-inexistente-estocai");
   await verifyPassword(password, await dummyHash);
   return false;
 }

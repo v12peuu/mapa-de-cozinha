@@ -338,7 +338,7 @@ function InviteLinkBox({ email, link, emailSent }: { email: string; link: string
       toast.message("Copie o link manualmente.");
     }
   };
-  const share = `https://wa.me/?text=${encodeURIComponent(`Você foi convidado para a cozinha no Mapa de Cozinha: ${link}`)}`;
+  const share = `https://wa.me/?text=${encodeURIComponent(`Você foi convidado para a cozinha no Estocaí: ${link}`)}`;
   return (
     <div className="rounded-2xl bg-ok-soft p-4 animate-pop">
       <div className="flex items-center gap-2 font-semibold text-ok-ink">

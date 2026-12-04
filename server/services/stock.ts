@@ -382,6 +382,25 @@ export async function storeResponse(q: Queryable, ctx: MovementContext, clientRe
 
 // ------------------------------------------------------------------ operação principal
 
+/**
+ * Fila por ingrediente: movimentações do mesmo ingrediente esperam a vez, em ordem fixa.
+ * Sem isso, duas transferências em sentidos opostos (A→B e B→A) travam uma à outra no Postgres
+ * e ficam abortando e repetindo. Ingredientes diferentes continuam em paralelo.
+ */
+export async function lockStock(q: Queryable, est: string, by: { itemIds?: string[]; lotIds?: string[] }) {
+  const ids = new Set(by.itemIds ?? []);
+  if (by.lotIds?.length) {
+    const { rows } = await q.query<{ item_id: string }>(
+      "select distinct item_id from lots where establishment_id = $1 and id = any($2::uuid[])",
+      [est, by.lotIds],
+    );
+    for (const r of rows) ids.add(r.item_id);
+  }
+  for (const id of [...ids].sort()) {
+    await q.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [`stock:${id}`]);
+  }
+}
+
 export async function registerMovement(db: Db, ctx: MovementContext, input: MovementInput): Promise<MovementResult> {
   if (!can(ctx.role, MOVEMENT_PERMISSION[input.type])) {
     throw forbidden(
@@ -393,6 +412,7 @@ export async function registerMovement(db: Db, ctx: MovementContext, input: Move
   return db.tx(async (q) => {
     const replay = await claimRequest<MovementResult>(q, ctx, input.clientRequestId);
     if (replay) return replay;
+    await lockStock(q, ctx.establishmentId, "itemId" in input ? { itemIds: [input.itemId] } : { lotIds: [input.lotId] });
     const result = await apply(q, ctx, input);
     await storeResponse(q, ctx, input.clientRequestId, result);
     return result;

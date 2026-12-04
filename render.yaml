@@ -1,0 +1,32 @@
+# Publicação no Render (Blueprint): no painel, New > Blueprint e escolha este repositório.
+# Cria o app (Node) e o banco Postgres, já ligados. Cada merge no main publica de novo.
+databases:
+  - name: estocai-db
+    databaseName: estocai
+    region: virginia
+
+services:
+  - type: web
+    name: estocai
+    runtime: node
+    region: virginia
+    # npm ci instala também as ferramentas de build (Vite, TypeScript); o start já roda em modo produção.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: estocai-db
+          property: connectionString
+      # O Render fica na frente do app como proxy: o limite de tentativas usa o IP real do cliente.
+      - key: TRUST_PROXY
+        value: "1"
+      # Opcionais: e-mail de recuperação de senha e convites (https://resend.com). Pode deixar em branco.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

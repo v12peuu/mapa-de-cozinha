@@ -183,12 +183,12 @@ export function LoginPage() {
         <button
           type="button"
           onClick={() => {
-            setEmail("demo@mapadecozinha.app");
+            setEmail("demo@estocai.app");
             setPassword("cozinha123");
           }}
           className="mt-8 w-full rounded-2xl border border-dashed border-line-strong p-3 text-left text-[13px] text-muted hover:border-ink-5"
         >
-          <b className="text-ink">Demonstração local:</b> demo@mapadecozinha.app · cozinha123 (toque para preencher)
+          <b className="text-ink">Demonstração local:</b> demo@estocai.app · cozinha123 (toque para preencher)
         </button>
       )}
     </AuthLayout>

@@ -29,5 +29,6 @@ export async function sendMail(mail: Mail): Promise<boolean> {
 }
 
 export function appUrl(fallbackOrigin?: string): string {
-  return (process.env.APP_URL || fallbackOrigin || "http://localhost:5173").replace(/\/$/, "");
+  // No Render, RENDER_EXTERNAL_URL já traz o endereço público (https://estocai.onrender.com).
+  return (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || fallbackOrigin || "http://localhost:5173").replace(/\/$/, "");
 }
