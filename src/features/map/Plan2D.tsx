@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Maximize2, Minus, Plus } from "lucide-react";
 import { EQUIPMENT } from "@shared/domain";
 import { EquipmentIcon } from "@/components/brand";
 import { ALERT_META, alertCount, worstAlert } from "@/lib/format";
@@ -6,6 +7,7 @@ import type { Area } from "@/lib/types";
 import { areaZones, clampPlacement, footprint, isValidPlacement, type MapEquipment, type Placement } from "./layout";
 
 const CELL = 56;
+const ZOOMS = [1, 2, 3];
 
 export function Plan2D({
   equipment,
@@ -33,6 +35,38 @@ export function Plan2D({
     null,
   );
   const zones = useMemo(() => areaZones(equipment, areas), [equipment, areas]);
+  // A planta abre enquadrando a cozinha inteira (zoom 1). Os botões aproximam e aí dá para rolar.
+  const [zoom, setZoom] = useState(0);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Em telas pequenas a planta inteira fica miúda: textos e marcadores crescem para continuar legíveis.
+  const [scale, setScale] = useState(1);
+  const k = Math.min(2.2, Math.max(1, 0.85 / scale));
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const measure = () => {
+      setScale(el.getScreenCTM()?.a || 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const zoomTo = (next: number) => {
+    const box = scroller.current;
+    const from = ZOOMS[zoom]!;
+    const to = ZOOMS[next]!;
+    // Mantém o centro da tela no lugar ao aproximar ou afastar.
+    const cx = box ? (box.scrollLeft + box.clientWidth / 2) / from : 0;
+    const cy = box ? (box.scrollTop + box.clientHeight / 2) / from : 0;
+    setZoom(next);
+    requestAnimationFrame(() => {
+      if (!box) return;
+      box.scrollLeft = cx * to - box.clientWidth / 2;
+      box.scrollTop = cy * to - box.clientHeight / 2;
+    });
+  };
+  const z = ZOOMS[zoom]!;
 
   const toCell = (clientX: number, clientY: number) => {
     const el = svg.current!;
@@ -44,12 +78,13 @@ export function Plan2D({
   };
 
   return (
-    <div className="h-full w-full overflow-auto rounded-[inherit] bg-[#1b1e23] p-3 sm:p-5">
+    <div className="relative h-full w-full">
+    <div ref={scroller} className="h-full w-full overflow-auto overscroll-contain rounded-[inherit] bg-[#1b1e23] p-3 sm:p-5">
       <svg
         ref={svg}
         viewBox={`-8 -8 ${cols * CELL + 16} ${rows * CELL + 16}`}
-        className="mx-auto block h-full max-h-full w-full touch-none select-none"
-        style={{ minWidth: Math.min(cols * 38, 760) }}
+        className={`mx-auto block select-none ${editable ? "touch-none" : "touch-pan-x touch-pan-y"}`}
+        style={{ width: `${z * 100}%`, height: `${z * 100}%` }}
         onPointerDown={(e) => {
           if (e.target === svg.current) onSelect(null);
         }}
@@ -82,7 +117,7 @@ export function Plan2D({
               y={(z.z + z.d) * CELL + 2}
               dy={-8}
               fill={z.color}
-              fontSize={11}
+              fontSize={11 * Math.min(k, 1.6)}
               fontWeight={700}
               letterSpacing="0.1em"
               fontFamily="JetBrains Mono Variable, monospace"
@@ -104,7 +139,15 @@ export function Plan2D({
           const y = f.z * CELL + 4;
           const w = f.w * CELL - 8;
           const h = f.d * CELL - 8;
-          const small = w < 90;
+          const small = w < 90 * k;
+          // Quantas linhas do nome cabem embaixo do ícone (equipamentos rasos mostram só uma).
+          const iconSize = 16 * Math.min(k, 1.3);
+          const room = h - 14 - iconSize - 2;
+          const wanted = (small ? 9 : 11) * k;
+          const twoLines = !small && room >= wanted * 2.5;
+          const nameSize = twoLines ? wanted : Math.min(wanted, room / 1.25);
+          // Nome só aparece se ficar legível na tela (pelo menos 6 px); senão fica o ícone e o toque mostra o resto.
+          const nameLines = nameSize * scale >= 6 && (w - 16) * scale >= 40 ? (twoLines ? 2 : 1) : 0;
           return (
             <g
               key={eq.id}
@@ -149,16 +192,28 @@ export function Plan2D({
               <foreignObject x={x + 8} y={y + 8} width={Math.max(0, w - 16)} height={Math.max(0, h - 14)} pointerEvents="none">
                 <div className={`flex h-full flex-col justify-between ${selected ? "text-ink" : "text-paper"}`}>
                   <div className="flex items-center gap-1.5">
-                    <EquipmentIcon type={eq.type} className="size-4 shrink-0" style={{ color: selected ? "#141619" : tint }} />
-                    {!small && <span className="font-mono text-[9px] font-bold opacity-60">{eq.code}</span>}
+                    <EquipmentIcon
+                      type={eq.type}
+                      className="shrink-0"
+                      style={{ color: selected ? "#141619" : tint, width: iconSize, height: iconSize }}
+                    />
+                    {!small && (
+                      <span className="font-mono font-bold opacity-60" style={{ fontSize: 9 * k }}>
+                        {eq.code}
+                      </span>
+                    )}
                   </div>
-                  <div className={`leading-tight font-semibold ${small ? "text-[9px]" : "text-[11px]"} line-clamp-2`}>{eq.name}</div>
+                  {nameLines > 0 && (
+                    <div className={`leading-tight font-semibold ${nameLines === 2 ? "line-clamp-2" : "truncate"}`} style={{ fontSize: nameSize }}>
+                      {eq.name}
+                    </div>
+                  )}
                 </div>
               </foreignObject>
               {(count > 0 || (eq.stats?.itemCount ?? 0) > 0) && (
                 <g pointerEvents="none">
-                  <circle cx={x + w - 2} cy={y + 2} r={11} fill={kind ? ALERT_META[kind].hex : "#4a505a"} stroke="#1b1e23" strokeWidth={3} />
-                  <text x={x + w - 2} y={y + 6} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff">
+                  <circle cx={x + w - 2} cy={y + 2} r={11 * k} fill={kind ? ALERT_META[kind].hex : "#4a505a"} stroke="#1b1e23" strokeWidth={3} />
+                  <text x={x + w - 2} y={y + 2 + 4 * k} textAnchor="middle" fontSize={11 * k} fontWeight={800} fill="#fff">
                     {count || eq.stats?.itemCount}
                   </text>
                 </g>
@@ -168,5 +223,31 @@ export function Plan2D({
         })}
       </svg>
     </div>
+      <div className="absolute right-3 bottom-3 z-10 flex gap-1 rounded-2xl bg-ink-3/90 p-1 text-paper backdrop-blur">
+        <ZoomButton label="Afastar" disabled={zoom === 0} onClick={() => zoomTo(zoom - 1)}>
+          <Minus className="size-4" />
+        </ZoomButton>
+        <ZoomButton label="Ver a cozinha inteira" disabled={zoom === 0} onClick={() => zoomTo(0)}>
+          <Maximize2 className="size-4" />
+        </ZoomButton>
+        <ZoomButton label="Aproximar" disabled={zoom === ZOOMS.length - 1} onClick={() => zoomTo(zoom + 1)}>
+          <Plus className="size-4" />
+        </ZoomButton>
+      </div>
+    </div>
+  );
+}
+
+function ZoomButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-9 items-center justify-center rounded-xl transition hover:bg-ink-4 active:scale-90 disabled:opacity-35"
+    >
+      {children}
+    </button>
   );
 }
