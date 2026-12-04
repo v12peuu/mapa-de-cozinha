@@ -287,3 +287,30 @@ export const INGREDIENT_SUGGESTIONS: Array<{ name: string; category: string; uni
   { name: "Azeite", category: "Molhos e temperos", unit: "L" },
   { name: "Batata palito congelada", category: "Congelados", unit: "kg" },
 ];
+
+// ---------------------------------------------------------------- Plano e assinatura
+
+/** Plano único do Estocaí: tudo liberado, até 3 estabelecimentos; cada estabelecimento a mais é cobrado à parte. */
+export const PLAN = {
+  name: "Estocaí",
+  monthlyCents: 14900,
+  /** Anual: 12 meses pelo preço de 10. */
+  yearlyCents: 14900 * 10,
+  includedEstablishments: 3,
+  extraEstablishmentMonthlyCents: 3900,
+  extraEstablishmentYearlyCents: 3900 * 10,
+  trialDays: 14,
+  /** Dias de tolerância depois do vencimento antes de o app entrar em modo consulta. */
+  graceDays: 3,
+} as const;
+
+export const SUBSCRIPTION_STATUSES = ["trialing", "active", "past_due", "canceled", "courtesy"] as const;
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+export const SUBSCRIPTION_STATUS_LABEL: Record<SubscriptionStatus, string> = {
+  trialing: "Teste grátis",
+  active: "Assinatura ativa",
+  past_due: "Pagamento pendente",
+  canceled: "Assinatura cancelada",
+  courtesy: "Cortesia",
+};

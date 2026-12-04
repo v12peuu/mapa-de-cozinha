@@ -25,6 +25,7 @@ import { useDashboard, useMe } from "@/lib/queries";
 import { api } from "@/lib/api";
 import { ROLE_LABEL } from "@shared/domain";
 import { useMovementSheet } from "@/features/movements/MovementSheet";
+import { BillingBanner } from "@/features/billing/Billing";
 
 interface NavItem {
   to: string;
@@ -167,7 +168,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <main className="min-w-0 flex-1 px-4 pt-5 pb-32 sm:px-6 lg:px-10 lg:pt-8 lg:pb-12 print:p-0">
-        <div className="mx-auto max-w-[1240px]">{children}</div>
+        <div className="mx-auto max-w-[1240px]">
+          <BillingBanner />
+          {children}
+        </div>
       </main>
 
       {/* Navegação inferior (celular) */}

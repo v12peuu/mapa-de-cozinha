@@ -3,6 +3,7 @@ import { api } from "./api";
 import type {
   Alerts,
   Area,
+  Billing,
   Dashboard,
   Establishment,
   Invitation,
@@ -23,6 +24,10 @@ export const keys = {
 
 export function useMe() {
   return useQuery({ queryKey: keys.me, queryFn: () => api.get<Me>("/auth/me"), staleTime: 60_000 });
+}
+
+export function useBilling() {
+  return useQuery({ queryKey: ["billing"], queryFn: () => api.get<Billing>("/billing") });
 }
 
 const e = (eid: string, path: string) => `/e/${eid}${path}`;

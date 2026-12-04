@@ -8,6 +8,7 @@ import { useEst } from "@/lib/est-context";
 import { keys, useMe } from "@/lib/queries";
 import { api, errorMessage } from "@/lib/api";
 import { ROLE_LABEL } from "@shared/domain";
+import { PlanSection } from "@/features/billing/Billing";
 import { AreasEditor, EstablishmentForm, InviteForm, TeamList } from "@/features/setup/sections";
 
 function Section({ icon, title, hint, children, id }: { icon: ReactNode; title: string; hint?: string; children: ReactNode; id?: string }) {
@@ -60,6 +61,7 @@ export function SettingsPage() {
               </div>
             )}
           </Section>
+          {est.billing?.ownerIsYou && <PlanSection />}
           <AccountSection />
         </div>
       </div>
